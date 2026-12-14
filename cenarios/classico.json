@@ -1,0 +1,27 @@
+{
+  "descricao": "Cenário fixo com cadeia causal entre os três processos, eventos concorrentes e uma mensagem ultrapassada (m-P1-2 sai antes de m-P1-3 mas chega depois).",
+  "processos": ["P1", "P2", "P3"],
+  "passos": {
+    "P1": [
+      {"acao": "local",  "esperar_ms": 0,    "descricao": "P1 inicia o cálculo"},
+      {"acao": "enviar", "esperar_ms": 100,  "para": "P2", "atraso_ms": 300},
+      {"acao": "enviar", "esperar_ms": 100,  "para": "P3", "atraso_ms": 1500},
+      {"acao": "enviar", "esperar_ms": 200,  "para": "P3", "atraso_ms": 100},
+      {"acao": "local",  "esperar_ms": 1100, "descricao": "P1 grava resultado parcial"},
+      {"acao": "local",  "esperar_ms": 1100, "descricao": "P1 consolida resposta de P3"}
+    ],
+    "P2": [
+      {"acao": "local",  "esperar_ms": 50,  "descricao": "P2 lê configuração"},
+      {"acao": "local",  "esperar_ms": 100, "descricao": "P2 valida dados"},
+      {"acao": "enviar", "esperar_ms": 450, "para": "P3", "atraso_ms": 200},
+      {"acao": "local",  "esperar_ms": 300, "descricao": "P2 finaliza"}
+    ],
+    "P3": [
+      {"acao": "local",  "esperar_ms": 0,    "descricao": "P3 carrega cache"},
+      {"acao": "local",  "esperar_ms": 100,  "descricao": "P3 indexa"},
+      {"acao": "local",  "esperar_ms": 100,  "descricao": "P3 compacta"},
+      {"acao": "enviar", "esperar_ms": 1700, "para": "P1", "atraso_ms": 300},
+      {"acao": "local",  "esperar_ms": 100,  "descricao": "P3 finaliza"}
+    ]
+  }
+}

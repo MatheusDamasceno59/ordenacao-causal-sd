@@ -1,0 +1,5 @@
+{"id": "P2-1", "process": "P2", "seq": 1, "kind": "local", "lamport": 1, "vector": [0, 1, 0], "wall_time": "2026-12-14T15:17:40.558+00:00", "description": "P2 lê configuração", "msg_id": null, "peer": null, "delay_ms": null}
+{"id": "P2-2", "process": "P2", "seq": 2, "kind": "local", "lamport": 2, "vector": [0, 2, 0], "wall_time": "2026-12-14T15:17:40.659+00:00", "description": "P2 valida dados", "msg_id": null, "peer": null, "delay_ms": null}
+{"id": "P2-3", "process": "P2", "seq": 3, "kind": "recebimento", "lamport": 3, "vector": [2, 3, 0], "wall_time": "2026-12-14T15:17:40.913+00:00", "description": "recebe m-P1-1 de P1", "msg_id": "m-P1-1", "peer": "P1", "delay_ms": 300}
+{"id": "P2-4", "process": "P2", "seq": 4, "kind": "envio", "lamport": 4, "vector": [2, 4, 0], "wall_time": "2026-12-14T15:17:41.109+00:00", "description": "envia m-P2-1 para P3", "msg_id": "m-P2-1", "peer": "P3", "delay_ms": 200}
+{"id": "P2-5", "process": "P2", "seq": 5, "kind": "local", "lamport": 5, "vector": [2, 5, 0], "wall_time": "2026-12-14T15:17:41.410+00:00", "description": "P2 finaliza", "msg_id": null, "peer": null, "delay_ms": null}

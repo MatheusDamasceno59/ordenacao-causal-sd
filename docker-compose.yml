@@ -1,0 +1,58 @@
+# Sobe 3 processos independentes (um container cada) e, quando todos terminam,
+# roda o analisador que compara Lamport x vetorial.
+#
+#   docker compose up --build                       # carga aleatória (SEED=42)
+#   SCENARIO=cenarios/classico.json docker compose up --build
+#   SEED=7 N_STEPS=15 docker compose up --build
+
+x-processo: &processo
+  build: .
+  image: ordenacao-causal:latest
+  volumes:
+    - ./logs:/logs
+  networks: [sd]
+  environment: &env
+    PROCESSES: P1,P2,P3
+    LOG_DIR: /logs
+    SCENARIO: ${SCENARIO:-}
+    SEED: ${SEED:-42}
+    N_STEPS: ${N_STEPS:-10}
+    SEND_PROB: ${SEND_PROB:-0.5}
+    MIN_DELAY_MS: ${MIN_DELAY_MS:-50}
+    MAX_DELAY_MS: ${MAX_DELAY_MS:-2000}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  p1:
+    <<: *processo
+    container_name: p1
+    environment:
+      <<: *env
+      PROCESS_ID: P1
+  p2:
+    <<: *processo
+    container_name: p2
+    environment:
+      <<: *env
+      PROCESS_ID: P2
+  p3:
+    <<: *processo
+    container_name: p3
+    environment:
+      <<: *env
+      PROCESS_ID: P3
+
+  analisador:
+    image: ordenacao-causal:latest
+    depends_on:
+      p1: {condition: service_completed_successfully}
+      p2: {condition: service_completed_successfully}
+      p3: {condition: service_completed_successfully}
+    volumes:
+      - ./logs:/logs:ro
+      - ./resultados:/resultados
+    networks: [sd]
+    command: ["python", "-m", "causal.analysis", "--logs", "/logs", "--out", "/resultados", "--strict"]
+
+networks:
+  sd: {}

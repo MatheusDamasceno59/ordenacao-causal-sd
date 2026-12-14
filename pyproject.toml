@@ -1,0 +1,17 @@
+[project]
+name = "ordenacao-causal-sd"
+version = "1.0.0"
+description = "Sistema distribuído com ordenação causal de eventos usando relógios de Lamport e vetoriais"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["integracao: sobe processos reais com HTTP (mais lento)"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
