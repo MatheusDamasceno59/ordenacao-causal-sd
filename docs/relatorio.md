@@ -1,7 +1,7 @@
 # Sistema Distribuído com Ordenação Causal de Eventos
 
-**Relatório Técnico – Trabalho Final de Sistemas Distribuídos (FACOM32606)**
-Universidade Federal de Uberlândia – Faculdade de Computação
+**Relatório Técnico – Trabalho Final de Sistemas Distribuídos (FACOM32606)**\
+Universidade Federal de Uberlândia – Faculdade de Computação\
 Professor: Dr. Diego Nunes Molinos
 
 Integrantes: Matheus Henrique Damasceno, Anderson de Souza Filho, Eugenio Henrique Martins
@@ -126,17 +126,7 @@ sistemas distribuídos no mercado:
 
 ### 3.2 Visão geral
 
-```
-             docker-compose (rede "sd")
- ┌───────────┐   HTTP/JSON   ┌───────────┐   HTTP/JSON   ┌───────────┐
- │ container │ ◄──────────►  │ container │ ◄──────────►  │ container │
- │    p1     │               │    p2     │               │    p3     │
- └─────┬─────┘               └─────┬─────┘               └─────┬─────┘
-       │ logs/P1.jsonl              │ logs/P2.jsonl            │ logs/P3.jsonl
-       └──────────────┬─────────────┴──────────────┬───────────┘
-                      ▼                            ▼
-              container "analisador"  →  resultados/ (md, csv, png)
-```
+![Arquitetura do sistema](arquitetura.png)
 
 O sistema tem dois tipos de componente, construídos a partir da mesma imagem:
 
@@ -296,16 +286,28 @@ concorrentes e uma mensagem ultrapassada (P1 envia `m-P1-2` com atraso de
 
 Eventos registrados:
 
-| P1 | L | V | P2 | L | V | P3 | L | V |
-|---|---|---|---|---|---|---|---|---|
-| P1-1 local | 1 | [1,0,0] | P2-1 local | 1 | [0,1,0] | P3-1 local | 1 | [0,0,1] |
-| P1-2 envia m-P1-1→P2 | 2 | [2,0,0] | P2-2 local | 2 | [0,2,0] | P3-2 local | 2 | [0,0,2] |
-| P1-3 envia m-P1-2→P3 | 3 | [3,0,0] | P2-3 recebe m-P1-1 | 3 | [2,3,0] | P3-3 local | 3 | [0,0,3] |
-| P1-4 envia m-P1-3→P3 | 4 | [4,0,0] | P2-4 envia m-P2-1→P3 | 4 | [2,4,0] | P3-4 recebe m-P1-3 | 5 | [4,0,4] |
-| P1-5 local | 5 | [5,0,0] | P2-5 local | 5 | [2,5,0] | P3-5 recebe m-P2-1 | 6 | [4,4,5] |
-| P1-6 recebe m-P3-1 | 9 | [6,4,7] | | | | P3-6 recebe m-P1-2 | 7 | [4,4,6] |
-| P1-7 local | 10 | [7,4,7] | | | | P3-7 envia m-P3-1→P1 | 8 | [4,4,7] |
-| | | | | | | P3-8 local | 9 | [4,4,8] |
+| Evento | Descrição | Lamport | Vetor |
+|---|---|---|---|
+| P1-1 | local | 1 | [1,0,0] |
+| P1-2 | envia m-P1-1 para P2 (atraso 300 ms) | 2 | [2,0,0] |
+| P1-3 | envia m-P1-2 para P3 (atraso 1500 ms) | 3 | [3,0,0] |
+| P1-4 | envia m-P1-3 para P3 (atraso 100 ms) | 4 | [4,0,0] |
+| P1-5 | local | 5 | [5,0,0] |
+| P1-6 | recebe m-P3-1 de P3 | 9 | [6,4,7] |
+| P1-7 | local | 10 | [7,4,7] |
+| P2-1 | local | 1 | [0,1,0] |
+| P2-2 | local | 2 | [0,2,0] |
+| P2-3 | recebe m-P1-1 de P1 | 3 | [2,3,0] |
+| P2-4 | envia m-P2-1 para P3 (atraso 200 ms) | 4 | [2,4,0] |
+| P2-5 | local | 5 | [2,5,0] |
+| P3-1 | local | 1 | [0,0,1] |
+| P3-2 | local | 2 | [0,0,2] |
+| P3-3 | local | 3 | [0,0,3] |
+| P3-4 | recebe m-P1-3 de P1 | 5 | [4,0,4] |
+| P3-5 | recebe m-P2-1 de P2 | 6 | [4,4,5] |
+| P3-6 | recebe m-P1-2 de P1 | 7 | [4,4,6] |
+| P3-7 | envia m-P3-1 para P1 (atraso 300 ms) | 8 | [4,4,7] |
+| P3-8 | local | 9 | [4,4,8] |
 
 Observações:
 

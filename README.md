@@ -93,19 +93,7 @@ make experimento  # tabela Lamport x vetorial com 3, 5 e 8 processos
 
 ## Arquitetura
 
-```
-             docker-compose (rede "sd")
- ┌───────────┐   HTTP/JSON   ┌───────────┐   HTTP/JSON   ┌───────────┐
- │ container │ ◄──────────►  │ container │ ◄──────────►  │ container │
- │    p1     │               │    p2     │               │    p3     │
- │ FastAPI + │ ◄───────────────────────────────────────► │ FastAPI + │
- │ relógios  │                                           │ relógios  │
- └─────┬─────┘               └─────┬─────┘               └─────┬─────┘
-       │ logs/P1.jsonl              │ logs/P2.jsonl            │ logs/P3.jsonl
-       └──────────────┬─────────────┴──────────────┬───────────┘
-                      ▼                            ▼
-              container "analisador"  →  resultados/ (md, csv, png)
-```
+![Arquitetura](docs/arquitetura.png)
 
 Ciclo de vida de cada processo (`causal/server.py`):
 
@@ -161,4 +149,4 @@ logs e resultados como artefato.
 
 ## Relatório técnico
 
-Veja [`docs/relatorio.md`](docs/relatorio.md).
+Veja [`docs/relatorio.md`](docs/relatorio.md) (versão em PDF: [`docs/relatorio.pdf`](docs/relatorio.pdf)).
