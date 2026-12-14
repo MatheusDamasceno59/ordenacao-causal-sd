@@ -1,4 +1,4 @@
-.PHONY: help instalar testes lint prepara demo demo-classico simular limpar
+.PHONY: help instalar testes lint prepara demo demo-classico experimento simular limpar
 
 help:            ## Mostra os comandos disponíveis
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -20,6 +20,9 @@ demo: prepara    ## 3 containers com carga aleatória (SEED=42) + análise
 
 demo-classico: prepara ## 3 containers com o cenário fixo + análise
 	SCENARIO=cenarios/classico.json docker compose up --build --abort-on-container-failure --exit-code-from analisador
+
+experimento:     ## Tabela Lamport x vetorial variando o nº de processos
+	python -m causal.experimento
 
 simular:         ## Mesma demonstração sem Docker (simulador em memória)
 	python -m causal.simulation --scenario cenarios/classico.json --out logs

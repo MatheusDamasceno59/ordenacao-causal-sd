@@ -76,7 +76,8 @@ Exemplos já gerados estão em [`docs/exemplo/`](docs/exemplo/).
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 make simular      # simulador em memória, mesma lógica dos containers
-make testes       # 93 testes automatizados
+make testes       # 94 testes automatizados
+make experimento  # tabela Lamport x vetorial com 3, 5 e 8 processos
 ```
 
 ### Parâmetros
@@ -135,6 +136,7 @@ causal/
   workload.py     carga aleatória com semente e cenários JSON
   simulation.py   simulador determinístico em memória (testes e uso sem Docker)
   analysis.py     causalidade, concorrência, Lamport x vetorial, relatório e diagrama
+  experimento.py  experimento com várias execuções e números de processos
 cenarios/classico.json   cenário fixo da demonstração
 tests/                   testes unitários, de propriedade e de integração
 docs/relatorio.md        relatório técnico
@@ -144,7 +146,7 @@ Dockerfile, docker-compose.yml, Makefile, .github/workflows/ci.yml
 
 ## Testes e integração contínua
 
-`make testes` roda 93 testes:
+`make testes` roda 94 testes:
 
 * **unitários** dos relógios, do processo, da carga e da API HTTP;
 * **de propriedade**: 40 execuções aleatórias confirmam que o relógio vetorial

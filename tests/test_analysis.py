@@ -109,3 +109,12 @@ def test_linhas_de_comando(tmp_path, capsys):
     analysis.main(["--logs", str(tmp_path / "logs"), "--out", str(tmp_path / "out"), "--strict"])
     out = capsys.readouterr().out
     assert "simulação concluída" in out and "0 divergências" in out
+
+
+def test_experimento(capsys):
+    from causal import experimento
+
+    t = experimento.experiment(4, runs=3, steps=6)
+    assert t["vetorial_divergencias"] == 0 and t["lamport_violacoes"] == 0
+    experimento.main(["--processos", "3", "--execucoes", "2", "--passos", "5"])
+    assert "| 3 |" in capsys.readouterr().out
