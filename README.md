@@ -5,7 +5,7 @@ Prof. Dr. Diego Nunes Molinos
 
 - Matheus Henrique Damasceno Miguel — 12421BSI292
 - Eugenio Henrique Marins — 11911BCC048
-- Anderson de Souza Filho
+- Anderson de Souza Filho — 12011ECP032
 
 [Relatório técnico em PDF](docs/relatorio.pdf) · [Fonte em Markdown](docs/relatorio.md) · [Cenário clássico](docs/exemplo/classico/relatorio_execucao.md) · [Carga com semente 42](docs/exemplo/aleatorio-seed42/relatorio_execucao.md) · [CI](.github/workflows/ci.yml)
 
