@@ -1,0 +1,2 @@
+# Conversão opcional do relatório (também requer Pandoc e fontes do sistema).
+weasyprint==70.0

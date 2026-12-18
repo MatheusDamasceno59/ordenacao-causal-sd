@@ -20,11 +20,11 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
+      - run: make instalar
       - name: Lint (ruff)
-        run: ruff check . && ruff format --check .
+        run: make lint
       - name: Testes com cobertura
-        run: pytest --cov=causal --cov-report=term-missing
+        run: make testes
 
   docker:
     name: Demonstração com docker compose
@@ -32,24 +32,28 @@ jobs:
     needs: testes
     steps:
       - uses: actions/checkout@v5
-      - name: Build da imagem
-        run: docker compose build
-      - name: Cenário clássico (3 containers + analisador)
-        env:
-          SCENARIO: cenarios/classico.json
-        run: |
-          mkdir -p logs resultados && chmod 777 logs resultados
-          docker compose up --abort-on-container-failure --exit-code-from analisador
-      - name: Carga aleatória (SEED=42)
-        run: |
-          rm -rf logs/* resultados/*
-          docker compose up --abort-on-container-failure --exit-code-from analisador
+      - name: Cenário clássico
+        run: make demo-classico
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: resultados-demonstracao
+          name: resultados-classico
+          if-no-files-found: error
+          path: |
+            logs/
+            resultados/
+      - name: Carga aleatória (SEED=42)
+        id: random
+        run: |
+          rm -f logs/*.count logs/*.jsonl resultados/*.csv resultados/*.md resultados/*.png
+          SEED=42 make demo
+      - uses: actions/upload-artifact@v5
+        if: always() && steps.random.outcome != 'skipped'
+        with:
+          name: resultados-aleatorio-seed42
+          if-no-files-found: error
           path: |
             logs/
             resultados/
       - if: always()
-        run: docker compose down
+        run: docker compose down --remove-orphans

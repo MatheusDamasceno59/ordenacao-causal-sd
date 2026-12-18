@@ -1,438 +1,300 @@
-# Sistema Distribuído com Ordenação Causal de Eventos
+# Sistema distribuído com ordenação causal de eventos
 
-**Relatório Técnico – Trabalho Final de Sistemas Distribuídos (FACOM32606)**\
-Universidade Federal de Uberlândia – Faculdade de Computação\
-Professor: Dr. Diego Nunes Molinos
+**Relatório técnico do trabalho final**  
+Universidade Federal de Uberlândia · Faculdade de Computação  
+FACOM32606 · Sistemas Distribuídos · 2026/2  
+Prof. Dr. Diego Nunes Molinos
 
-Integrantes: Matheus Henrique Damasceno, Anderson de Souza Filho, Eugenio Henrique Martins
+**Matheus Henrique Damasceno Miguel** — 12421BSI292  
+**Eugenio Henrique Marins** — 11911BCC048  
+**Anderson de Souza Filho** — 12011ECP032
 
-Repositório: https://github.com/MatheusDamasceno59/ordenacao-causal-sd
+Uberlândia · 17 de dezembro de 2026
 
----
-
-## Resumo
-
-Este trabalho apresenta a implementação de um sistema distribuído composto por
-processos independentes, cada um executando em seu próprio container Docker, que
-geram eventos locais e trocam mensagens por HTTP sujeitas a atrasos de rede
-simulados. Cada evento é registrado com dois timestamps lógicos: o relógio
-escalar de Lamport e o relógio vetorial. Um analisador reconstrói, de forma
-independente dos relógios, a relação *aconteceu-antes* da execução e verifica o
-que cada relógio consegue concluir. Os resultados confirmam experimentalmente a
-teoria: o relógio vetorial classificou corretamente 100% dos pares de eventos
-como causais ou concorrentes, enquanto o relógio de Lamport, embora nunca
-contradiga a causalidade, atribuiu uma ordem a cerca de 90% dos pares
-concorrentes. Com 8 processos, apenas 32,5% dos pares com L(a) < L(b) eram de
-fato causalmente relacionados. O projeto é reproduzível com um único comando
-(`docker compose up`), possui 94 testes automatizados e integração contínua no
-GitHub Actions.
-
-**Palavras-chave:** relógios lógicos, Lamport, relógios vetoriais, causalidade, concorrência, Docker.
-
----
+[Repositório do projeto no GitHub](https://github.com/MatheusDamasceno59/ordenacao-causal-sd)
 
 ## 1. Introdução
 
-Em um sistema distribuído não existe relógio global: cada processo tem seu
-próprio relógio físico, sujeito a deriva, e as mensagens levam tempos
-imprevisíveis para chegar. Por isso não é possível ordenar eventos de processos
-diferentes apenas pelo horário em que ocorreram. Ainda assim, muitas aplicações
-precisam saber se um evento pode ter influenciado outro: replicação de dados,
-detecção de conflitos de escrita, depuração distribuída, *snapshots* globais e
-exclusão mútua são exemplos.
+### Resumo
 
-Lamport (1978) definiu a relação **aconteceu-antes** (→), que captura a
-causalidade potencial entre eventos, e propôs relógios lógicos escalares para
-respeitá-la. Fidge e Mattern (1988) propuseram os **relógios vetoriais**, que
-caracterizam essa relação de forma exata, permitindo também identificar eventos
-**concorrentes**.
+O sistema registra eventos de três processos independentes que trocam mensagens HTTP com atrasos simulados. Cada evento recebe um escalar de Lamport e um vetor de três componentes. Para avaliar os relógios, o analisador reconstrói a relação aconteceu-antes usando apenas a ordem local e os pares de envio e recebimento.
 
-O objetivo deste trabalho é desenvolver um sistema distribuído que permita
-identificar relações de causalidade entre eventos gerados por diferentes
-processos, usando os dois tipos de relógio, e comparar experimentalmente o que
-cada um é capaz de afirmar. Os requisitos atendidos são:
+Nos dois exemplos originais, a classificação vetorial coincidiu com o grafo em 1.271 de 1.271 pares. Nenhum par causal violou a condição de Lamport. Entre eventos de processos distintos com escalares diferentes, inferir causalidade do menor para o maior acertou 54,7% no cenário clássico e 48,9% na carga com semente 42. Uma nova execução HTTP desta carga atingiu 49,2%. A mudança de dois pares mostra por que a semente, sozinha, não fixa a ordem de chegada das mensagens.
 
-1. pelo menos três processos independentes;
-2. geração de eventos locais e troca de mensagens entre processos;
-3. relógios lógicos de Lamport;
-4. relógios vetoriais;
-5. identificação de eventos causalmente relacionados e concorrentes com relógios vetoriais;
-6. atrasos simulados na comunicação;
-7. registro dos eventos com seus timestamps lógicos.
+**Palavras-chave** — sistemas distribuídos, relógios lógicos, causalidade, concorrência, mensagens.
 
-## 2. Fundamentação teórica
+### 1.1 Problema e objetivo
 
-### 2.1 Relação aconteceu-antes
+Quando uma réplica recebe uma atualização, o horário físico de outra máquina não basta para determinar se uma operação remota já podia ter influenciado aquela atualização. Há diferenças entre relógios físicos e variações no tempo de trânsito. A pergunta relevante é se existe um caminho de influência entre os eventos.
 
-Para eventos *a* e *b*, *a → b* se:
+Lamport (1978) formalizou essa relação e propôs um relógio escalar que respeita sua direção. Os trabalhos de Fidge (1988) e Mattern (1989) fundamentam a representação vetorial, que também permite identificar concorrência.
 
-* *a* e *b* ocorrem no mesmo processo e *a* ocorre antes de *b*; ou
-* *a* é o envio de uma mensagem e *b* é o recebimento dessa mesma mensagem; ou
-* existe *c* tal que *a → c* e *c → b* (transitividade).
+O objetivo é implementar os dois mecanismos e comparar suas conclusões com a estrutura observada da execução. O sistema deve registrar eventos locais, envios e recebimentos com atrasos variáveis, demonstrar uma cadeia causal envolvendo três processos e distinguir uma mensagem atrasada de um evento concorrente.
 
-Se nem *a → b* nem *b → a*, os eventos são **concorrentes** (*a ‖ b*): nenhum
-pode ter influenciado o outro.
+### 1.2 Escopo da comparação
+
+A unidade de análise é um par de eventos distintos. Mensagens de controle coordenam o início e o término, fora do conjunto de eventos da aplicação. Os resultados distinguem a execução distribuída, sujeita à latência e ao escalonamento, da simulação em tempo virtual, usada para variar o número de participantes.
+
+## 2. Relógios e relações entre eventos
+
+### 2.1 Aconteceu-antes
+
+A relação **a → b** é a menor relação transitiva que contém a ordem dos eventos de cada processo e liga cada envio ao recebimento da mesma mensagem (Lamport, 1978). Se a → c e c → b, há também um caminho de a até b. Para eventos distintos, **a ‖ b** indica que nenhum deles alcança o outro. Essa concorrência diz respeito à ausência de dependência no modelo, mesmo que os horários físicos sejam diferentes.
 
 ### 2.2 Relógio de Lamport
 
-Cada processo mantém um contador inteiro *L*:
+Cada processo inicia o contador L em zero. Antes de registrar um evento local ou um envio, soma uma unidade. O envio carrega o novo valor. Ao receber o escalar t, o processo atualiza L para max(L, t) + 1.
 
-* antes de um evento local ou de um envio: *L ← L + 1* (o valor vai na mensagem);
-* ao receber uma mensagem com timestamp *t*: *L ← max(L, t) + 1*.
+> Se a → b, então L(a) < L(b). A recíproca pode falhar.
 
-Esse esquema garante a **condição de relógio**: se *a → b*, então *L(a) < L(b)*.
-A recíproca, porém, é falsa: *L(a) < L(b)* não implica *a → b*. Dois eventos
-concorrentes recebem, em geral, valores diferentes, e o relógio sozinho não
-distingue "causal" de "concorrente". A única conclusão segura é negativa: se
-*L(a) ≥ L(b)*, então *a* não aconteceu antes de *b*. Combinando *L* com o
-identificador do processo obtém-se uma **ordem total** consistente com a
-causalidade, útil, por exemplo, para exclusão mútua distribuída.
+A condição vale nas arestas locais e nas arestas de mensagem. Pela transitividade da desigualdade estrita, vale também nos caminhos. Para eventos distintos, L(a) = L(b) exclui ambas as direções causais. Valores diferentes, isoladamente, admitem tanto causalidade quanto concorrência.
+
+A ordenação lexicográfica por (L, índice do processo) produz uma ordem total. Usamos **a ≺ b** para a posição de a antes de b nessa ordenação. O desempate define uma sequência de apresentação, sem criar uma dependência entre os eventos.
 
 ### 2.3 Relógio vetorial
 
-Em um sistema com *n* processos, o processo *Pᵢ* mantém um vetor *V* de *n*
-inteiros:
+Com n participantes fixos, cada processo mantém n contadores iniciados em zero. Um evento local ou envio em Pi incrementa V[i]. No recebimento do vetor W, Pi calcula V[k] = max(V[k], W[k]) em cada posição e depois incrementa V[i]. O componente próprio inclui o evento atual. Os demais resumem os eventos remotos conhecidos até aquele ponto.
 
-* antes de um evento local ou de um envio: *V[i] ← V[i] + 1* (o vetor vai na mensagem);
-* ao receber o vetor *W*: *V[k] ← max(V[k], W[k])* para todo *k*, e depois *V[i] ← V[i] + 1*.
+Para A = V(a) e B = V(b), a comparação é componente a componente (Fidge, 1988 e Mattern, 1989).
 
-A entrada *V[k]* indica quantos eventos de *Pₖ* "são conhecidos" (precedem
-causalmente) o evento atual. Define-se *V(a) ≤ V(b)* se *V(a)[k] ≤ V(b)[k]*
-para todo *k*. Vale a **condição forte**:
-
-> *a → b* ⇔ *V(a) ≤ V(b)* e *V(a) ≠ V(b)*
-
-Se nenhum vetor domina o outro, os eventos são concorrentes. O custo é
-armazenar e transmitir *n* inteiros por mensagem, contra um único inteiro de
-Lamport.
-
-## 3. Arquitetura e decisões de projeto
-
-### 3.1 Tecnologias
-
-As escolhas priorizaram ferramentas amplamente usadas em infraestrutura e
-sistemas distribuídos no mercado:
-
-| Componente | Tecnologia | Justificativa |
-|---|---|---|
-| Linguagem | Python 3.13 | legível, permite focar nos algoritmos; tipagem com *type hints* |
-| Comunicação | HTTP/JSON com FastAPI (servidor) e httpx (cliente assíncrono) | padrão REST usado em microsserviços; mensagens fáceis de inspecionar |
-| Isolamento dos processos | Docker (um container por processo) | processos realmente independentes, com rede e sistema de arquivos próprios |
-| Orquestração | Docker Compose | sobe o cluster, a rede virtual e o analisador com um comando |
-| Testes | pytest e pytest-cov | padrão da comunidade Python |
-| Qualidade de código | ruff (lint e formatação) | verificação automática de estilo |
-| Integração contínua | GitHub Actions | executa lint, testes e a demonstração em Docker a cada *push* |
-| Logs | JSON Lines (um evento por linha) | formato estruturado usado por ferramentas de observabilidade |
-
-### 3.2 Visão geral
-
-![Arquitetura do sistema](arquitetura.png)
-
-O sistema tem dois tipos de componente, construídos a partir da mesma imagem:
-
-* **Processos** (`p1`, `p2`, `p3`): cada um é um servidor HTTP com seus dois
-  relógios lógicos. Executa uma carga de trabalho (eventos locais e envios) e
-  grava cada evento em `logs/Pi.jsonl`. Os processos não compartilham memória;
-  só se comunicam por mensagens na rede do Compose.
-* **Analisador**: só inicia depois que os três processos terminam com sucesso
-  (`depends_on: service_completed_successfully`). Lê os logs e gera o relatório
-  da execução, CSVs e o diagrama espaço-tempo.
-
-### 3.3 Organização do código
-
-| Módulo | Responsabilidade |
+| Resultado | Critério de comparação |
 |---|---|
-| `causal/clocks.py` | `LamportClock`, `VectorClock` e comparação de vetores |
-| `causal/node.py` | `ProcessNode`: aplica as regras dos relógios em eventos locais, envios e recebimentos e registra os eventos |
-| `causal/server.py` | processo real: API FastAPI, execução da carga, atrasos, barreira de início e término |
-| `causal/workload.py` | carga aleatória com semente e cenários fixos em JSON |
-| `causal/simulation.py` | simulador determinístico em memória, com tempo virtual |
-| `causal/analysis.py` | reconstrução da relação →, classificação dos pares e geração das saídas |
-| `causal/experimento.py` | experimento com muitas execuções variando o número de processos |
+| Antes | A ≤ B em todas as posições e A ≠ B. Logo, a → b. |
+| Depois | B ≤ A em todas as posições e A ≠ B. Logo, b → a. |
+| Igual | Todos os componentes são iguais. Dois eventos distintos com o mesmo vetor indicam inconsistência neste modelo. |
+| Concorrente | Há um índice i com A[i] < B[i] e um índice j com A[j] > B[j]. |
 
-Uma decisão importante foi separar a **lógica do processo** (`ProcessNode`) do
-**meio de transporte**. O servidor HTTP e o simulador usam exatamente a mesma
-classe, então os testes rápidos em memória exercitam o mesmo código que roda
-nos containers.
+## 3. Arquitetura do sistema
 
-## 4. Implementação
+![Figura 1. Comunicação entre os três processos e fluxo dos registros até o analisador.](arquitetura.png)
 
-### 4.1 Relógios
+**Figura 1.** As linhas laranjas representam mensagens HTTP. As linhas cinzas indicam o fluxo dos arquivos. O analisador usa os registros após o encerramento dos três processos.
 
-As regras da Seção 2 estão em `causal/clocks.py`. A função `compare(a, b)`
-devolve `antes`, `depois`, `igual` ou `concorrente`, verificando se um vetor
-domina o outro em todas as posições.
+### 3.1 Componentes
 
-### 4.2 Eventos e mensagens
+O Compose cria os serviços p1, p2 e p3 com a mesma imagem Python 3.13. Cada serviço executa uma instância independente do servidor FastAPI com Uvicorn, mantém seus relógios em memória e grava seu próprio arquivo. O diretório de logs é compartilhado para análise posterior. Os nós não consultam os arquivos dos pares para tomar decisões.
 
-Cada evento registrado tem identificador (`P2-5` = 5º evento de P2), tipo
-(`local`, `envio`, `recebimento`), valor de Lamport, vetor, horário físico (só
-para referência e para desenhar o diagrama), descrição e, quando aplicável, o
-identificador da mensagem, o processo par e o atraso simulado. Exemplo de linha
-do log:
+O serviço analisador depende do término bem-sucedido dos três processos. Ele monta os logs somente para leitura, compara os eventos e grava tabelas CSV, um relatório Markdown e um diagrama em PNG. A simulação em memória usa a mesma classe de processo e substitui o transporte HTTP por uma fila de prioridade em tempo virtual.
 
-```json
-{"id": "P3-6", "process": "P3", "seq": 6, "kind": "recebimento", "lamport": 7,
- "vector": [4, 4, 6], "wall_time": "2026-12-14T15:17:17.314+00:00",
- "description": "recebe m-P1-2 de P1", "msg_id": "m-P1-2", "peer": "P1", "delay_ms": 1500}
-```
+### 3.2 Organização do código
 
-A mensagem transmitida (`POST /mensagem`) carrega o timestamp de Lamport e o
-vetor do evento de envio:
+| Módulo em `causal/` | Responsabilidade |
+|---|---|
+| `clocks.py` | Atualização dos dois relógios e comparação de vetores |
+| `node.py` | Eventos, mensagens, deduplicação e gravação em JSONL |
+| `server.py` | API, cliente HTTP assíncrono, barreiras e entregas |
+| `workload.py` | Roteiro JSON e geração de ações por semente |
+| `simulation.py` | Agendamento de passos e entregas em tempo virtual |
+| `integrity.py` | Integridade estrutural e recálculo dos timestamps |
+| `analysis.py` | Grafo, fecho transitivo, pares, métricas e arquivos de saída |
+| `experimento.py` | Agregação das execuções com 3, 5 e 8 processos |
+
+## 4. Implementação e coordenação
+
+### 4.1 Eventos e mensagens
+
+O identificador P3-6 designa o sexto evento de P3. A mensagem enviada em P1-3 inclui o identificador do envio, o destino, os dois timestamps, o conteúdo e o atraso. Abaixo está o corpo correspondente ao envio de `m-P1-2` no roteiro clássico.
 
 ```json
-{"msg_id": "m-P1-2", "sender": "P1", "dest": "P3", "lamport": 3,
- "vector": [3, 0, 0], "send_event": "P1-3", "payload": "", "delay_ms": 1500}
+{
+  "msg_id": "m-P1-2", "sender": "P1", "dest": "P3",
+  "lamport": 3, "vector": [3, 0, 0], "send_event": "P1-3",
+  "payload": "", "delay_ms": 1500
+}
 ```
 
-As operações sobre os relógios são protegidas por um *lock*, de modo que o
-incremento do relógio e o registro do evento são atômicos mesmo com
-recebimentos chegando em paralelo à execução da carga.
+O registro de recebimento abaixo vem de `exemplo/classico/P3.jsonl`. As quebras de linha foram acrescentadas para leitura.
 
-### 4.3 Atrasos simulados
+```json
+{
+  "id": "P3-6", "process": "P3", "seq": 6,
+  "kind": "recebimento", "lamport": 7, "vector": [4, 4, 6],
+  "wall_time": "2026-12-14T15:17:42.214+00:00",
+  "description": "recebe m-P1-2 de P1",
+  "msg_id": "m-P1-2", "peer": "P1", "delay_ms": 1500
+}
+```
 
-O evento de envio é registrado imediatamente (é nele que os relógios avançam),
-e a entrega acontece em uma tarefa assíncrona que primeiro dorme o atraso
-definido e só então faz o `POST`. Como cada mensagem tem seu próprio atraso,
-mensagens podem chegar fora da ordem de envio, inclusive no mesmo canal (o
-analisador detecta e marca essas "ultrapassagens"). Na carga aleatória o atraso
-é sorteado entre `MIN_DELAY_MS` e `MAX_DELAY_MS` (padrão 50–2000 ms); nos
-cenários ele é fixado no arquivo JSON.
+### 4.2 Ciclo de vida
 
-### 4.4 Ciclo de vida e coordenação
+1. Cada servidor consulta `/saude` dos pares e troca avisos em `/pronto`. A barreira reduz a diferença de início entre os processos.
+2. O executor realiza eventos locais e envios. Cada envio gera uma tarefa que aguarda o atraso configurado e chama `POST /mensagem`. A carga aleatória sorteia atrasos de 50 a 2.000 ms por padrão.
+3. Após confirmar as próprias entregas, cada processo envia `/fim` aos pares e aguarda os avisos deles. Cada barreira tem prazo padrão de 60 segundos, incluindo tentativas de envio. Em caso de expiração, o erro identifica a barreira, o nó e os pares pendentes.
 
-1. **Inicialização:** o processo sobe a API e consulta `/saude` dos pares até
-   todos responderem (com tempo limite).
-2. **Barreira de início:** cada processo envia `POST /pronto` a todos os pares e
-   só começa quando recebeu o aviso de todos. Sem isso, containers que sobem em
-   instantes diferentes deslocariam os tempos do cenário fixo.
-3. **Execução da carga.** As mensagens de controle (`/pronto`, `/fim`) não são
-   eventos da aplicação e não alteram os relógios.
-4. **Término:** o processo aguarda a entrega de todas as suas mensagens e avisa
-   `POST /fim` aos pares. Como `/fim` só é enviado depois que todas as mensagens
-   daquele processo foram confirmadas, quando um processo recebe `/fim` de todos
-   os pares ele sabe que não chegarão mais mensagens e pode encerrar com
-   segurança.
-5. **Falhas transitórias** de rede são tratadas com novas tentativas e espera
-   exponencial. Se um processo falhar, ele sai com código diferente de zero e o
-   Compose não executa o analisador.
+### 4.3 Retransmissões e estado
 
-### 4.5 Analisador
+O cliente HTTP ignora proxies de ambiente. No recebimento, uma seção crítica valida remetente, destino, identificadores, tipos, atraso e vetor antes de avançar qualquer relógio. Se a resposta se perder, a repetição da mesma mensagem devolve o evento já registrado. O uso do mesmo `msg_id` com dados diferentes gera erro. A deduplicação vale durante a vida do processo. Os avisos de controle também exigem pares conhecidos e conferem o destino quando informado.
 
-O analisador não usa os relógios para decidir o que é verdade. Ele constrói um
-grafo com arestas de ordem de programa (evento *k* → *k+1* de cada processo) e
-de mensagem (envio → recebimento), e calcula o fecho transitivo por busca em
-profundidade a partir de cada evento. Isso é a definição de → da Seção 2.1 e
-serve como **referência**. Para cada par de eventos ele registra:
+## 5. Método de avaliação
 
-* a relação de referência (a→b, b→a ou concorrente);
-* a relação segundo os vetores;
-* a relação entre os valores de Lamport (<, > ou =).
+### 5.1 Referência independente
 
-A partir disso calcula: divergências do vetorial em relação à referência,
-violações da condição de relógio de Lamport, pares concorrentes aos quais
-Lamport atribui ordem e a precisão de usar *L(a) < L(b)* como indício de
-causalidade. Com `--strict` o analisador termina com erro se houver qualquer
-divergência ou violação, o que transforma a demonstração em um teste
-automatizado no CI.
+O analisador liga eventos consecutivos de cada processo e o envio de cada mensagem ao respectivo recebimento. Uma busca em profundidade a partir de cada evento calcula o fecho transitivo. Para cada par, a referência é a → b, b → a ou a ‖ b. O horário físico e os timestamps lógicos não participam dessa decisão.
 
-## 5. Reprodutibilidade e testes
+A análise compara a referência com a classificação vetorial. Em separado, conta as violações de Lamport, isto é, pares com a → b e L(a) ≥ L(b), considerando a direção causal correta.
 
-### 5.1 Como reproduzir
+### 5.2 Precisão da heurística escalar
+
+Para N eventos, o conjunto inicial contém N(N − 1)/2 pares sem repetição. A heurística exclui os empates e orienta cada par com **L(a) ≠ L(b)** do menor para o maior escalar. Há acerto apenas quando existe um caminho no grafo nessa mesma direção. Prever uma direção para eventos concorrentes conta como erro da inferência.
+
+> Precisão = 100 × pares com direção causal prevista corretamente / pares com escalares distintos.
+
+A **precisão geral** inclui os pares locais. A **precisão entre processos** filtra os dois termos da fração para manter apenas eventos de processos diferentes. A segunda medida elimina o efeito da ordem local, que já é conhecida. Sem pares elegíveis, a precisão é indefinida. Esta é uma avaliação da heurística de inferência, não uma taxa de erro do algoritmo de Lamport.
+
+### 5.3 Integridade dos registros
+
+O modo `--strict` verifica o conjunto esperado de processos, arquivos por processo, identificadores de evento únicos, sequências locais consecutivas desde 1, tipos e dimensões. Exige exatamente um envio e um recebimento por mensagem, com origem, destino e atraso correspondentes. Rejeita ciclos e retorna erro diante de divergências vetoriais ou violações de Lamport. Se as comparações passarem, ainda recalcula os timestamps a partir das regras de atualização.
+
+Os nós gravam uma contagem final em `Pi.count`. Quando presentes, as contagens devem cobrir todos os logs e coincidir com as linhas lidas. Isso permite detectar inclusive a perda do último evento local. Para os exemplos originais, essas contagens foram obtidas das linhas fornecidas. Elas só permitem verificar alterações posteriores à sua criação.
+
+## 6. Reprodutibilidade e testes
+
+### 6.1 Como executar
+
+Use a raiz da versão entregue, terminal POSIX, GNU Make e diretórios de saída graváveis. A construção inicial requer acesso às dependências. Para o modo distribuído, são necessários Docker Engine acessível, Compose com dependências por conclusão bem-sucedida e Buildx.
 
 ```bash
-git clone https://github.com/MatheusDamasceno59/ordenacao-causal-sd.git
-cd ordenacao-causal-sd
-make demo-classico          # ou: SCENARIO=cenarios/classico.json docker compose up --build
-make demo                   # carga aleatória com SEED=42
+make demo-classico
+make demo
 ```
 
-A carga aleatória é gerada por um gerador pseudoaleatório com semente
-(`SEED`), combinada com o identificador do processo; a mesma semente produz a
-mesma sequência de ações em cada processo. O cenário clássico tem margens de
-tempo de pelo menos 100 ms entre eventos dependentes, e a execução em Docker
-produziu exatamente os mesmos timestamps que o simulador. Também é possível
-reproduzir tudo sem Docker (`make simular`). Saídas reais estão versionadas em
-`docs/exemplo/`.
+O script prepara `logs/` e `resultados/`, usa o UID e o GID locais e propaga a saída do analisador. Cada execução reutiliza as pastas. Preserve os arquivos antes de executar o cenário seguinte. Sem Docker, use Python 3.11 a 3.13 com venv e pip. Os testes de integração abrem portas locais.
 
-### 5.2 Testes automatizados
+```bash
+python -m venv .venv
+. .venv/bin/activate
+make instalar
+make simular
+make testes
+make lint
+make experimento
+```
 
-São 94 testes (`make testes`), com 89% de cobertura de linhas no processo de
-teste:
+Para reanalisar os dados originais sem depender de uma nova ordem de chegada, execute o comando abaixo. Substitua `classico` por `aleatorio-seed42` para a segunda carga.
 
-| Tipo | O que verifica |
+```bash
+python -m causal.analysis --strict --logs docs/exemplo/classico --out resultados
+```
+
+### 6.2 Verificação automatizada
+
+A suíte passou nos 168 casos em Python 3.11.18, 3.12.16 e 3.13.5. A cobertura de linhas reportada pelo pytest-cov foi de 95% em cada versão. Foram exercitadas 929 de 980 instruções executáveis no processo de teste. Essa medição não inclui a execução interna dos servidores em subprocessos.
+
+| Grupo | Evidência procurada |
 |---|---|
-| Unitários (relógios) | regras de *tick*/recebimento, comparação nos quatro casos, validação de entradas |
-| Unitários (processo e API) | envio/recebimento, IDs únicos, mensagens inválidas (HTTP 400/422), barreira e término, serialização dos logs |
-| Cenário | valores exatos de Lamport e vetor no cenário clássico, mensagem ultrapassada, cadeia causal entre os três processos |
-| Propriedade | 40 execuções aleatórias: vetorial idêntico à referência, nenhuma violação de Lamport, *L* igual ⇒ concorrentes |
-| Escala | execução com 5 processos |
-| Integração | 3 processos reais do sistema operacional comunicando por HTTP, em carga aleatória e no cenário clássico |
+| Unidade e protocolo | Quatro relações vetoriais, envio, recebimento, repetição concorrente, perda de resposta e rejeição sem alteração de estado |
+| Cenários e propriedades | Valores do clássico, ordem total, 40 sementes e frações agregadas por tamanho |
+| Integridade | Lacunas, duplicatas, órfãos, ciclos, contagens, processos ausentes e timestamps inconsistentes |
+| Integração | Três processos HTTP em cenário clássico, carga aleatória e ambiente com proxy inacessível |
 
-O GitHub Actions executa, a cada *push*: lint (ruff), testes em Python 3.11 e
-3.13 e a demonstração completa com Docker Compose (cenário clássico e carga
-aleatória), publicando logs e resultados como artefato da execução.
+A CI prevê testes em Python 3.11 e 3.13 e dois artefatos Docker separados. Nesta validação local, as configurações do Compose passaram na verificação sintática. O serviço Docker estava inacessível. As novas execuções distribuídas utilizaram três processos do sistema operacional em rede local.
 
-## 6. Resultados
+## 7. Resultados do cenário clássico
 
-### 6.1 Cenário clássico
+O roteiro contém 15 ações programadas e cinco entregas. Os 20 eventos formam 20 × 19 / 2 = 190 pares. A tabela reproduz o registro original de `docs/exemplo/classico/eventos.csv` na ordem local de cada processo. Os vetores seguem a ordem P1, P2 e P3.
 
-O cenário `cenarios/classico.json` foi desenhado para exibir os fenômenos de
-interesse: uma cadeia causal que passa pelos três processos, vários eventos
-concorrentes e uma mensagem ultrapassada (P1 envia `m-P1-2` com atraso de
-1500 ms e logo depois `m-P1-3` com 100 ms, ambas para P3).
+| Evento | Ação | L | V |
+|---|---|---:|---|
+| P1-1 | Local | 1 | [1,0,0] |
+| P1-2 | Envia m-P1-1 para P2 (300 ms) | 2 | [2,0,0] |
+| P1-3 | Envia m-P1-2 para P3 (1.500 ms) | 3 | [3,0,0] |
+| P1-4 | Envia m-P1-3 para P3 (100 ms) | 4 | [4,0,0] |
+| P1-5 | Local | 5 | [5,0,0] |
+| P1-6 | Recebe m-P3-1 de P3 | 9 | [6,4,7] |
+| P1-7 | Local | 10 | [7,4,7] |
+| P2-1 | Local | 1 | [0,1,0] |
+| P2-2 | Local | 2 | [0,2,0] |
+| P2-3 | Recebe m-P1-1 de P1 | 3 | [2,3,0] |
+| P2-4 | Envia m-P2-1 para P3 (200 ms) | 4 | [2,4,0] |
+| P2-5 | Local | 5 | [2,5,0] |
+| P3-1 | Local | 1 | [0,0,1] |
+| P3-2 | Local | 2 | [0,0,2] |
+| P3-3 | Local | 3 | [0,0,3] |
+| P3-4 | Recebe m-P1-3 de P1 | 5 | [4,0,4] |
+| P3-5 | Recebe m-P2-1 de P2 | 6 | [4,4,5] |
+| P3-6 | Recebe m-P1-2 de P1 | 7 | [4,4,6] |
+| P3-7 | Envia m-P3-1 para P1 (300 ms) | 8 | [4,4,7] |
+| P3-8 | Local | 9 | [4,4,8] |
 
-![Diagrama espaço-tempo do cenário clássico](exemplo/classico/diagrama.png)
+Os tempos da tabela são atrasos configurados. O grafo tem 123 pares causais e 67 concorrentes. Destes últimos, 53 têm escalares distintos (79,1%) e 14 têm empate. A precisão geral é 123/(190 − 14) = **69,9%**.
 
-Eventos registrados:
+Os 7 eventos de P1, 5 de P2 e 8 de P3 produzem 21 + 10 + 28 = 59 pares locais. Todos são causais e elegíveis. Entre processos distintos, a precisão é (123 − 59)/(176 − 59) = **64/117 = 54,7%**. Não houve divergência vetorial nem violação de Lamport.
 
-| Evento | Descrição | Lamport | Vetor |
-|---|---|---|---|
-| P1-1 | local | 1 | [1,0,0] |
-| P1-2 | envia m-P1-1 para P2 (atraso 300 ms) | 2 | [2,0,0] |
-| P1-3 | envia m-P1-2 para P3 (atraso 1500 ms) | 3 | [3,0,0] |
-| P1-4 | envia m-P1-3 para P3 (atraso 100 ms) | 4 | [4,0,0] |
-| P1-5 | local | 5 | [5,0,0] |
-| P1-6 | recebe m-P3-1 de P3 | 9 | [6,4,7] |
-| P1-7 | local | 10 | [7,4,7] |
-| P2-1 | local | 1 | [0,1,0] |
-| P2-2 | local | 2 | [0,2,0] |
-| P2-3 | recebe m-P1-1 de P1 | 3 | [2,3,0] |
-| P2-4 | envia m-P2-1 para P3 (atraso 200 ms) | 4 | [2,4,0] |
-| P2-5 | local | 5 | [2,5,0] |
-| P3-1 | local | 1 | [0,0,1] |
-| P3-2 | local | 2 | [0,0,2] |
-| P3-3 | local | 3 | [0,0,3] |
-| P3-4 | recebe m-P1-3 de P1 | 5 | [4,0,4] |
-| P3-5 | recebe m-P2-1 de P2 | 6 | [4,4,5] |
-| P3-6 | recebe m-P1-2 de P1 | 7 | [4,4,6] |
-| P3-7 | envia m-P3-1 para P1 (atraso 300 ms) | 8 | [4,4,7] |
-| P3-8 | local | 9 | [4,4,8] |
+## 8. O que a ordem de chegada revela
 
-Observações:
+![Figura 2. Diagrama espaço-tempo do cenário clássico.](exemplo/classico/diagrama.png)
 
-* **Ultrapassagem e atrasos.** `m-P1-3` foi enviada depois de `m-P1-2`, mas
-  chegou antes (P3-4 antes de P3-6). Os relógios continuam corretos porque as
-  regras não dependem da ordem de chegada: ao receber `m-P1-2` com vetor
-  [3,0,0], P3 já conhecia [4,0,0] e o máximo não muda a entrada de P1.
-* **Cadeia causal entre três processos.** P2-1 → P2-4 (envio) → P3-5 → P3-7
-  (envio) → P1-6. O vetor de P1-6, [6,4,7], mostra que P1 passou a conhecer 4
-  eventos de P2 e 7 de P3 sem nunca ter recebido mensagem direta de P2.
-* **Concorrência que Lamport não detecta.** P1-5 (L=5, V=[5,0,0]) e P3-8 (L=9,
-  V=[4,4,8]) são concorrentes: P1-5 não precede P3-8 (5 > 4 na primeira
-  posição) e P3-8 não precede P1-5 (8 > 0 na terceira). Pelo Lamport, porém,
-  5 < 9 sugeriria uma ordem. O mesmo vale para P2-5 (L=5) e P1-7 (L=10).
-* **Igualdade em Lamport.** P1-1, P2-1 e P3-1 têm L=1; neste caso Lamport
-  conclui corretamente que são concorrentes, pois *L* igual implica que nenhum
-  precede o outro.
+**Figura 2.** A seta vermelha liga o envio P1-3 ao recebimento P3-6. A mensagem seguinte no mesmo canal chega primeiro, em P3-4. O eixo horizontal usa o tempo físico registrado.
 
-Resumo da análise dos 190 pares de eventos:
+**Ultrapassagem.** A primeira mensagem para P3 tem atraso de 1.500 ms e a segunda, de 100 ms. Antes de P3-6, o vetor local já é [4,4,5]. Ao receber [3,0,0], o máximo conserva [4,4,5]. O incremento de P3 resulta em [4,4,6]. O escalar passa de 6 para max(6, 3) + 1 = 7.
 
-| Verificação | Resultado |
-|---|---|
-| Pares causalmente relacionados | 123 |
-| Pares concorrentes | 67 |
-| Divergências do relógio vetorial em relação à referência | **0** |
-| Violações da condição de relógio de Lamport | **0** |
-| Pares concorrentes com L(a) ≠ L(b) (Lamport sugere ordem inexistente) | 53 de 67 (79%) |
-| Pares com L(a) ≠ L(b) que são de fato causais | 123 de 176 (69,9%) |
-| Mensagens ultrapassadas | 1 |
+**Cadeia causal.** P2-1 → P2-4 → P3-5 → P3-7 → P1-6. O vetor [6,4,7] em P1-6 registra quatro eventos de P2 conhecidos indiretamente por meio de P3.
 
-Ordem total de Lamport (desempate pelo índice do processo):
-P1-1(1) → P2-1(1) → P3-1(1) → P1-2(2) → P2-2(2) → P3-2(2) → P1-3(3) → P2-3(3)
-→ P3-3(3) → P1-4(4) → P2-4(4) → P1-5(5) → P2-5(5) → P3-4(5) → P3-5(6) →
-P3-6(7) → P3-7(8) → P1-6(9) → P3-8(9) → P1-7(10). Ela respeita todas as
-relações causais, mas a posição entre eventos concorrentes (por exemplo, P1-5
-antes de P3-4) é arbitrária.
+**Concorrência.** P1-5 tem L = 5 e V = [5,0,0]. P3-8 tem L = 9 e V = [4,4,8]. O primeiro vetor é maior na primeira posição e menor na terceira. Logo, P1-5 ‖ P3-8, embora 5 < 9. Já P1-1, P2-1 e P3-1 são eventos distintos com L = 1, o que basta para excluir precedência causal entre eles.
 
-### 6.2 Carga aleatória em Docker (SEED=42)
+### Ordem total por escalar e processo
 
-Com 10 ações por processo, probabilidade de envio de 50% e atrasos entre 50 e
-2000 ms, a execução nos três containers gerou 47 eventos e 17 mensagens:
+P1-1 ≺ P2-1 ≺ P3-1 ≺ P1-2 ≺ P2-2 ≺ P3-2 ≺ P1-3 ≺ P2-3 ≺ P3-3 ≺ P1-4 ≺ P2-4 ≺ P1-5 ≺ P2-5 ≺ P3-4 ≺ P3-5 ≺ P3-6 ≺ P3-7 ≺ P1-6 ≺ P3-8 ≺ P1-7.
 
-| Verificação | Resultado |
-|---|---|
-| Pares analisados | 1081 |
-| Pares causais / concorrentes | 685 / 396 |
-| Divergências do vetorial | **0** |
-| Violações de Lamport | **0** |
-| Concorrentes que Lamport ordena | 355 de 396 (89,6%) |
-| Precisão de L(a) < L(b) como indício de causalidade | 685 de 1040 (65,9%) |
+O desempate coloca P1-5 antes de P3-4, ambos com L = 5. Eles permanecem concorrentes. A simulação e a nova execução HTTP do clássico coincidiram com os timestamps lógicos originais. Outras condições de escalonamento podem alterar o resultado.
 
-O relatório completo, o diagrama e os CSVs estão em `docs/exemplo/aleatorio-seed42/`.
+## 9. Carga aleatória e escala
 
-### 6.3 Efeito do número de processos
+### 9.1 Semente 42 em três processos
 
-Para avaliar a tendência, o módulo `causal/experimento.py` executou 20
-simulações aleatórias (sementes 0 a 19, 10 ações por processo) para 3, 5 e 8
-processos (`make experimento`):
+Com 10 ações por processo, probabilidade de envio de 0,5 e atrasos de 50 a 2.000 ms, houve 17 envios. As 30 ações mais 17 recebimentos geraram 47 eventos e 47 × 46 / 2 = 1.081 pares. Os dados originais estão em `docs/exemplo/aleatorio-seed42/` e os da nova execução em `docs/reexecucao/aleatorio-seed42/`.
 
-| Processos | Pares | Concorrentes | Concorrentes que Lamport ordena | Precisão de L(a)<L(b) | Divergências vetorial | Violações Lamport |
-|---|---|---|---|---|---|---|
-| 3 | 20.059 | 7.748 (38,6%) | 6.956 (89,8%) | 63,9% | 0 | 0 |
-| 5 | 56.841 | 32.281 (56,8%) | 29.645 (91,8%) | 45,3% | 0 | 0 |
-| 8 | 148.861 | 102.856 (69,1%) | 95.648 (93,0%) | 32,5% | 0 | 0 |
+| Medida | Original | HTTP local |
+|---|---:|---:|
+| Causais / concorrentes | 685 / 396 | 687 / 394 |
+| Concorrentes com escalares distintos | 355/396 (89,6%) | 353/394 (89,6%) |
+| Precisão geral | 685/1.040 (65,9%) | 687/1.040 (66,1%) |
+| Precisão entre processos | 340/695 (48,9%) | 342/695 (49,2%) |
+| Divergências vetoriais / violações de Lamport | 0 / 0 | 0 / 0 |
 
-Com mais processos, a proporção de pares concorrentes cresce (cada processo
-interage com uma fração menor dos demais) e a informação dada por Lamport
-fica menos útil: com 8 processos, de cada três pares em que L(a) < L(b), só um
-é de fato causal. O relógio vetorial manteve 0 divergências em todos os casos.
+Os 41 empates deixam 1.040 pares elegíveis. Os processos registraram 16, 16 e 15 eventos, com 120 + 120 + 105 = 345 pares locais. Ao removê-los, restam 1.040 − 345 = 695 pares. O numerador original é 685 − 345 = 340.
 
-## 7. Discussão: Lamport x vetorial
+Na nova execução, o recebimento de `m-P2-3` passou de P3-13 para P3-12, antes da computação local de número 9. O segundo componente de P3-12 passou de 2 para 4. Apenas os pares de P3-12 com P2-3 e P2-4 mudaram de concorrentes para causais. O novo numerador é 340 + 2 = 342.
 
-| Critério | Lamport | Vetorial |
-|---|---|---|
-| Tamanho do timestamp | 1 inteiro | *n* inteiros (cresce com o número de processos) |
-| *a → b* ⇒ relação nos timestamps | sim (L(a) < L(b)) | sim (V(a) < V(b)) |
-| Relação nos timestamps ⇒ *a → b* | não | sim |
-| Detecta concorrência | só quando L(a) = L(b) | sempre |
-| Ordem total | sim, com desempate por processo | não diretamente (é uma ordem parcial) |
-| Resultado neste trabalho | 0 violações, mas ~90% dos concorrentes "ordenados" | 0 divergências em todas as execuções |
+### 9.2 Variação do número de processos
 
-O relógio de Lamport é suficiente quando basta uma ordem total consistente
-com a causalidade, como em exclusão mútua distribuída ou ordenação de
-operações replicadas, e seu custo é constante. O relógio vetorial é
-necessário quando é preciso saber se dois eventos são concorrentes, por
-exemplo para detectar escritas conflitantes em bancos replicados (como os
-*version vectors* do Amazon Dynamo e do Riak), em CRDTs, em entrega causal de
-mensagens e em depuração distribuída. O preço é o tamanho do timestamp,
-proporcional ao número de processos, o que dificulta sistemas com muitos
-participantes ou com entrada e saída dinâmica de processos.
+O simulador executou 20 sementes (0 a 19) por tamanho, com 10 ações por processo e os parâmetros aleatórios padrão. Cada linha soma os numeradores e os denominadores das 20 execuções antes de calcular os percentuais.
 
-## 8. Limitações e trabalhos futuros
+| Nós | Pares | Concorrentes | Precisão geral | Entre processos |
+|---:|---:|---:|---:|---:|
+| 3 | 20.059 | 7.748 (38,6%) | 12.311/19.267 (63,9%) | 5.860/12.816 (45,7%) |
+| 5 | 56.841 | 32.281 (56,8%) | 24.560/54.205 (45,3%) | 13.616/43.261 (31,5%) |
+| 8 | 148.861 | 102.856 (69,1%) | 46.005/141.653 (32,5%) | 28.113/123.761 (22,7%) |
 
-* **Entrega causal:** o sistema detecta a causalidade, mas entrega as mensagens
-  na ordem de chegada. Uma extensão natural é o protocolo de
-  Birman–Schiper–Stephenson, que retém uma mensagem até que todas as suas
-  dependências causais tenham sido entregues.
-* **Conjunto fixo de processos:** o tamanho do vetor é definido na inicialização.
-  Processos dinâmicos exigiriam vetores esparsos (mapa processo → contador) ou
-  *interval tree clocks*.
-* **Falhas:** a rede simulada atrasa, mas não perde mensagens, e os processos
-  não falham durante a execução. Perdas e quedas poderiam ser simuladas com
-  `tc netem` nos containers ou com um proxy de falhas.
-* **Escala:** a análise compara todos os pares (O(e²)), adequado para dezenas
-  ou poucas centenas de eventos.
+Entre os concorrentes, tiveram escalares distintos 6.956/7.748 (89,8%), 29.645/32.281 (91,8%) e 95.648/102.856 (93,0%), respectivamente. Nas 60 simulações houve zero divergências vetoriais e zero violações de Lamport.
 
-## 9. Conclusão
+## 10. Discussão e conclusão
 
-O sistema implementado atende a todos os requisitos do enunciado: três
-processos independentes em containers distintos, eventos locais e troca de
-mensagens com atrasos simulados, relógios de Lamport e vetoriais, registro dos
-eventos com timestamps lógicos e identificação de eventos causais e
-concorrentes. A verificação contra a relação aconteceu-antes reconstruída da
-execução confirmou que o relógio vetorial a caracteriza de forma exata e que o
-relógio de Lamport, embora sempre consistente com a causalidade, não permite
-distinguir eventos concorrentes, limitação que se acentua com o aumento do
-número de processos. O uso de Docker Compose, testes automatizados e
-integração contínua torna os resultados reproduzíveis com um único comando.
+### 10.1 Escolha do relógio
+
+O escalar custa um inteiro por mensagem. Quando basta obter uma sequência compatível com a causalidade, a ordenação por Lamport e índice do processo é uma opção econômica. Para saber se duas operações podem ser concorrentes, os vetores acrescentam a informação de quanto cada processo conhece dos demais. O armazenamento e a comparação custam O(n) para n participantes.
+
+No Dynamo, DeCandia et al. (2007) descrevem o uso de relógios vetoriais para acompanhar versões de objetos e identificar conflitos. O exemplo ajuda a interpretar P1-5 e P3-8. Se representassem atualizações, escolher apenas a de maior escalar poderia descartar uma escrita concorrente.
+
+### 10.2 Limitações e continuidade
+
+- **Entrega.** O sistema classifica eventos depois da execução e aceita mensagens na ordem de chegada. Uma extensão seria reter mensagens até satisfazer dependências causais, como nos protocolos de comunicação em grupo estudados por Birman, Schiper e Stephenson (1991).
+- **Falhas.** Os atrasos são simulados por mensagem. Não há recuperação durável do estado, autenticação de remetente ou simulação sistemática de partições. O bloqueio local protege as transições em memória, sem garantia de transação com o disco em caso de falha de escrita.
+- **Escala.** A composição dos processos permanece fixa. Para E eventos e A arestas, as buscas custam O(E × (E + A)). O armazenamento de pares pode ocupar O(E²) e as comparações vetoriais custam O(nE²).
+- **Generalização.** A proporção de concorrência aumentou nos três tamanhos estudados. A tendência depende da carga, do padrão de comunicação e dos atrasos. Os resultados de escala vieram do simulador.
+
+### 10.3 Conclusão
+
+Os eventos registrados permitem reconstruir uma cadeia causal entre três processos e identificar concorrência mesmo com escalares diferentes. Nos casos medidos, os vetores reproduziram a classificação do grafo e os escalares respeitaram todas as relações causais. A precisão da inferência entre processos caiu de 45,7% com três participantes para 22,7% com oito nas cargas simuladas. Essa diferença mostra por que convém separar a capacidade de ordenar eventos da capacidade de determinar sua dependência.
 
 ## Referências
 
-1. LAMPORT, L. Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, v. 21, n. 7, p. 558–565, 1978.
-2. FIDGE, C. J. Timestamps in message-passing systems that preserve the partial ordering. *Proceedings of the 11th Australian Computer Science Conference*, p. 56–66, 1988.
-3. MATTERN, F. Virtual time and global states of distributed systems. *Parallel and Distributed Algorithms*, North-Holland, p. 215–226, 1989.
-4. BIRMAN, K.; SCHIPER, A.; STEPHENSON, P. Lightweight causal and atomic group multicast. *ACM Transactions on Computer Systems*, v. 9, n. 3, p. 272–314, 1991.
-5. DECANDIA, G. et al. Dynamo: Amazon's highly available key-value store. *Proceedings of the 21st ACM SOSP*, p. 205–220, 2007.
-6. COULOURIS, G.; DOLLIMORE, J.; KINDBERG, T.; BLAIR, G. *Sistemas Distribuídos: Conceitos e Projeto*. 5. ed. Porto Alegre: Bookman, 2013.
-7. TANENBAUM, A. S.; VAN STEEN, M. *Sistemas Distribuídos: Princípios e Paradigmas*. 2. ed. São Paulo: Pearson, 2007.
+Birman, K., Schiper, A. e Stephenson, P. (1991). Lightweight causal and atomic group multicast. *ACM Transactions on Computer Systems*, 9(3), 272–314.
+
+DeCandia, G. et al. (2007). Dynamo: Amazon’s highly available key-value store. *Proceedings of the 21st ACM Symposium on Operating Systems Principles*, 205–220.
+
+Fidge, C. J. (1988). Timestamps in message-passing systems that preserve the partial ordering. *Proceedings of the 11th Australian Computer Science Conference*, 56–66.
+
+Lamport, L. (1978). Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, 21(7), 558–565.
+
+Mattern, F. (1989). Virtual time and global states of distributed systems. *Parallel and Distributed Algorithms*, 215–226. North-Holland.

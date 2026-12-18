@@ -12,11 +12,14 @@ Processos: P1, P2, P3 · eventos: 20 · mensagens: 5 · pares de eventos analisa
 | Pares concorrentes (a ‖ b) | 67 |
 | Divergências entre relógio vetorial e a referência | **0** |
 | Violações da condição de relógio de Lamport (a → b mas L(a) ≥ L(b)) | **0** |
-| Pares concorrentes aos quais Lamport atribui uma ordem | 53 de 67 |
-| Pares com L(a) ≠ L(b) que são de fato causais | 123 de 176 (69.9%) |
+| Pares concorrentes com escalares distintos | 53 de 67 |
+| Precisão da heurística, todos os processos | 123/176 (69,9%) |
+| Precisão da heurística, somente entre processos distintos | 64/117 (54,7%) |
 | Mensagens ultrapassadas por outra do mesmo canal | 1 |
 
-Leitura: o relógio vetorial classifica todos os pares exatamente como a relação aconteceu-antes reconstruída da execução. O relógio de Lamport nunca contradiz a causalidade, mas ordena pares concorrentes, então L(a) < L(b) sozinho não permite concluir que a → b.
+A heurística considera cada par com L(a) ≠ L(b) uma vez e prevê causalidade do menor para o maior valor. A precisão é a fração de previsões que coincidem com a direção do grafo. Não é uma taxa de erro do algoritmo de Lamport.
+
+Em 190 pares, o vetorial divergiu da referência em 0. Dos 123 pares causais, 0 violaram a condição de Lamport. Houve 53 pares concorrentes com escalares distintos.
 
 ## Eventos por processo
 
@@ -65,22 +68,20 @@ Leitura: o relógio vetorial classifica todos os pares exatamente como a relaç�
 | m-P2-1 | P2 → P3 | 200 | P2-4 (4, [2,4,0]) | P3-5 (6, [4,4,5]) | não |
 | m-P3-1 | P3 → P1 | 300 | P3-7 (8, [4,4,7]) | P1-6 (9, [6,4,7]) | não |
 
-## Lamport x vetorial: pares concorrentes que Lamport "ordena"
-
-Em todos estes pares L(a) ≠ L(b), o que sugeriria uma ordem, mas os vetores são incomparáveis: nenhum evento pode ter influenciado o outro.
+## Pares concorrentes no grafo com valores distintos de Lamport
 
 | a | b | L(a) | L(b) | V(a) | V(b) | Vetorial |
 |---|---|---|---|---|---|---|
-| P1-7 | P2-5 | 10 | 5 | [7,4,7] | [2,5,0] | concorrentes |
-| P1-5 | P2-1 | 5 | 1 | [5,0,0] | [0,1,0] | concorrentes |
-| P1-5 | P3-1 | 5 | 1 | [5,0,0] | [0,0,1] | concorrentes |
-| P1-5 | P3-8 | 5 | 9 | [5,0,0] | [4,4,8] | concorrentes |
-| P1-6 | P2-5 | 9 | 5 | [6,4,7] | [2,5,0] | concorrentes |
-| P2-1 | P3-4 | 1 | 5 | [0,1,0] | [4,0,4] | concorrentes |
-| P2-5 | P3-1 | 5 | 1 | [2,5,0] | [0,0,1] | concorrentes |
-| P2-5 | P3-8 | 5 | 9 | [2,5,0] | [4,4,8] | concorrentes |
-| P1-4 | P2-1 | 4 | 1 | [4,0,0] | [0,1,0] | concorrentes |
-| P1-4 | P3-1 | 4 | 1 | [4,0,0] | [0,0,1] | concorrentes |
+| P1-7 | P2-5 | 10 | 5 | [7,4,7] | [2,5,0] | concorrente |
+| P1-5 | P2-1 | 5 | 1 | [5,0,0] | [0,1,0] | concorrente |
+| P1-5 | P3-1 | 5 | 1 | [5,0,0] | [0,0,1] | concorrente |
+| P1-5 | P3-8 | 5 | 9 | [5,0,0] | [4,4,8] | concorrente |
+| P1-6 | P2-5 | 9 | 5 | [6,4,7] | [2,5,0] | concorrente |
+| P2-1 | P3-4 | 1 | 5 | [0,1,0] | [4,0,4] | concorrente |
+| P2-5 | P3-1 | 5 | 1 | [2,5,0] | [0,0,1] | concorrente |
+| P2-5 | P3-8 | 5 | 9 | [2,5,0] | [4,4,8] | concorrente |
+| P1-4 | P2-1 | 4 | 1 | [4,0,0] | [0,1,0] | concorrente |
+| P1-4 | P3-1 | 4 | 1 | [4,0,0] | [0,0,1] | concorrente |
 
 ## Exemplos de pares causais entre processos diferentes
 
@@ -99,7 +100,7 @@ Em todos estes pares L(a) ≠ L(b), o que sugeriria uma ordem, mas os vetores s�
 
 ## Ordem total de Lamport (L, processo)
 
-P1-1(1) → P2-1(1) → P3-1(1) → P1-2(2) → P2-2(2) → P3-2(2) → P1-3(3) → P2-3(3) → P3-3(3) → P1-4(4) → P2-4(4) → P1-5(5) → P2-5(5) → P3-4(5) → P3-5(6) → P3-6(7) → P3-7(8) → P1-6(9) → P3-8(9) → P1-7(10)
+P1-1(1) ≺ P2-1(1) ≺ P3-1(1) ≺ P1-2(2) ≺ P2-2(2) ≺ P3-2(2) ≺ P1-3(3) ≺ P2-3(3) ≺ P3-3(3) ≺ P1-4(4) ≺ P2-4(4) ≺ P1-5(5) ≺ P2-5(5) ≺ P3-4(5) ≺ P3-5(6) ≺ P3-6(7) ≺ P3-7(8) ≺ P1-6(9) ≺ P3-8(9) ≺ P1-7(10)
 
-
-A ordem total é consistente com a causalidade, mas a posição relativa de eventos concorrentes é arbitrária (decidida pelo desempate por processo).
+O símbolo ≺ indica posição na ordenação por escalar e depois por processo. Não implica aconteceu-antes (→).
+Pares causais invertidos nessa ordem total: 0 de 123.

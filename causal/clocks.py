@@ -4,7 +4,7 @@ Os dois relógios seguem as regras clássicas:
 
 * Lamport (1978): cada evento local ou envio incrementa o contador; ao receber
   uma mensagem com timestamp ``t`` o processo faz ``L = max(L, t) + 1``.
-* Vetorial (Fidge/Mattern, 1988): cada processo ``i`` mantém um vetor ``V`` com
+* Vetorial (Fidge, 1988 e Mattern, 1989): cada processo ``i`` mantém um vetor ``V`` com
   uma entrada por processo. Eventos locais e envios fazem ``V[i] += 1``; ao
   receber ``W`` o processo faz ``V[k] = max(V[k], W[k])`` para todo ``k`` e
   depois ``V[i] += 1``.
@@ -20,7 +20,7 @@ class LamportClock:
     """Relógio lógico escalar de Lamport."""
 
     def __init__(self, initial: int = 0) -> None:
-        if initial < 0:
+        if type(initial) is not int or initial < 0:
             raise ValueError("o relógio de Lamport não pode ser negativo")
         self._time = initial
 
@@ -35,7 +35,7 @@ class LamportClock:
 
     def update(self, received: int) -> int:
         """Recebimento: ``max(local, recebido) + 1``."""
-        if received < 0:
+        if type(received) is not int or received < 0:
             raise ValueError("timestamp de Lamport inválido")
         self._time = max(self._time, received) + 1
         return self._time
@@ -48,6 +48,13 @@ class Ordering(str, Enum):
     AFTER = "depois"  # b -> a
     EQUAL = "igual"  # mesmo evento
     CONCURRENT = "concorrente"  # a || b
+
+
+def validate_vector(values: Sequence[int], size: int) -> None:
+    if not isinstance(values, (list, tuple)) or len(values) != size:
+        raise ValueError("vetor com tamanho errado")
+    if any(type(x) is not int or x < 0 for x in values):
+        raise ValueError("o vetor deve conter inteiros não negativos")
 
 
 class VectorClock:
@@ -63,8 +70,7 @@ class VectorClock:
         if initial is None:
             self._v = [0] * n_processes
         else:
-            if len(initial) != n_processes:
-                raise ValueError("vetor inicial com tamanho errado")
+            validate_vector(initial, n_processes)
             self._v = list(initial)
 
     @property
@@ -78,8 +84,7 @@ class VectorClock:
 
     def update(self, received: Sequence[int]) -> list[int]:
         """Recebimento: máximo componente a componente e depois incrementa."""
-        if len(received) != self.n:
-            raise ValueError("vetor recebido com tamanho errado")
+        validate_vector(received, self.n)
         self._v = [max(a, b) for a, b in zip(self._v, received, strict=True)]
         self._v[self.index] += 1
         return self.vector

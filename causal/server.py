@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -25,7 +26,7 @@ from typing import Optional
 import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from .node import JsonlSink, Message, ProcessNode
 from .workload import Step, load_scenario, random_workload
@@ -49,7 +50,12 @@ class Config:
     max_delay_ms: int = 2000
     seed: int = 42
     startup_timeout_s: float = 60.0
+    barrier_timeout_s: float = 60.0
     extra: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not all(math.isfinite(t) and t > 0 for t in (self.startup_timeout_s, self.barrier_timeout_s)):
+            raise ValueError("tempos limite devem ser positivos e finitos")
 
     @classmethod
     def from_env(cls, env: Optional[dict] = None) -> "Config":
@@ -79,6 +85,7 @@ class Config:
             min_delay_ms=int(env.get("MIN_DELAY_MS", "50")),
             max_delay_ms=int(env.get("MAX_DELAY_MS", "2000")),
             seed=int(env.get("SEED", "42")),
+            barrier_timeout_s=float(env.get("BARRIER_TIMEOUT_S", env.get("STARTUP_TIMEOUT_S", "60"))),
             startup_timeout_s=float(env.get("STARTUP_TIMEOUT_S", "60")),
         )
 
@@ -103,6 +110,7 @@ class Config:
 
 
 class MessageIn(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
     msg_id: str
     sender: str
     dest: str
@@ -114,7 +122,9 @@ class MessageIn(BaseModel):
 
 
 class DoneIn(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
     sender: str
+    dest: Optional[str] = None
 
 
 class Runtime:
@@ -148,6 +158,8 @@ class Runtime:
                 r.raise_for_status()
                 return
             except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+                if isinstance(exc, httpx.HTTPStatusError) and 400 <= exc.response.status_code < 500:
+                    raise
                 if i == attempts - 1:
                     raise
                 log.warning("falha ao enviar para %s (%s); nova tentativa", peer, exc)
@@ -172,14 +184,29 @@ class Runtime:
                 await asyncio.sleep(0.1)
         log.info("todos os pares estão no ar: %s", self.cfg.peers)
 
-    async def barrier(self) -> None:
-        """Barreira de início: todos começam a carga praticamente juntos.
+    async def _sync(self, path: str, flag: asyncio.Event, received: set[str]) -> None:
+        """O prazo cobre o envio dos avisos, tentativas e espera pelas respostas."""
+        pending = set(self.cfg.peers)
 
-        Cada processo avisa ``/pronto`` aos pares e só começa quando recebeu o
-        aviso de todos. Assim os tempos do cenário fixo valem para todos.
-        """
-        await asyncio.gather(*(self._post(p, "/pronto", {"sender": self.cfg.pid}) for p in self.cfg.peers))
-        await self.all_ready.wait()
+        async def notify(peer: str) -> None:
+            await self._post(peer, path, {"sender": self.cfg.pid, "dest": peer})
+            pending.remove(peer)
+
+        try:
+            async with asyncio.timeout(self.cfg.barrier_timeout_s):
+                await asyncio.gather(*(notify(peer) for peer in self.cfg.peers))
+                await flag.wait()
+        except TimeoutError as exc:
+            missing = sorted(set(self.cfg.peers) - received)
+            raise TimeoutError(
+                f"tempo limite na barreira {path} de {self.cfg.pid}: faltam avisos de {missing}, envios pendentes {sorted(pending)}"
+            ) from exc
+
+    async def barrier(self) -> None:
+        await self._sync("/pronto", self.all_ready, self.ready_peers)
+
+    async def finish_barrier(self) -> None:
+        await self._sync("/fim", self.all_done, self.done_peers)
 
     async def deliver(self, msg: Message) -> None:
         """Simula o atraso de rede e então entrega a mensagem."""
@@ -188,7 +215,7 @@ class Runtime:
 
     # ------------------------------------------------------------ execução
     async def run(self) -> None:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
             self.client = client
             await self.wait_for_peers()
             await self.barrier()
@@ -202,10 +229,8 @@ class Runtime:
                     _, msg = self.node.send(step.dest, payload=step.description, delay_ms=step.delay_ms)
                     deliveries.append(asyncio.create_task(self.deliver(msg)))
             await asyncio.gather(*deliveries)
-            for peer in self.cfg.peers:
-                await self._post(peer, "/fim", {"sender": self.cfg.pid})
             log.info("%s terminou; aguardando os demais processos", self.cfg.pid)
-            await self.all_done.wait()
+            await self.finish_barrier()
         self.sink.close()
         log.info("%s encerrado com %d eventos", self.cfg.pid, len(self.node.events))
         self.finished.set()
@@ -243,9 +268,13 @@ def create_app(cfg: Config, *, autorun: bool = True, on_finish=None) -> FastAPI:
                         on_finish()
 
             task = asyncio.create_task(_main())
-        yield
-        if task and not task.done():
-            task.cancel()
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            rt.sink.close()
 
     app = FastAPI(title=f"Processo {cfg.pid}", lifespan=lifespan)
     app.state.failed = False
@@ -273,13 +302,21 @@ def create_app(cfg: Config, *, autorun: bool = True, on_finish=None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"evento": ev.id, "lamport": ev.lamport, "vetor": ev.vector}
 
+    def validate_notice(body: DoneIn) -> None:
+        if body.sender not in cfg.peers:
+            raise HTTPException(status_code=400, detail="remetente inválido")
+        if "dest" in body.model_fields_set and body.dest != cfg.pid:
+            raise HTTPException(status_code=400, detail="destino inválido")
+
     @app.post("/pronto")
     async def pronto(body: DoneIn):
+        validate_notice(body)
         rt_holder["rt"].mark_ready(body.sender)
         return {"ok": True}
 
     @app.post("/fim")
     async def fim(body: DoneIn):
+        validate_notice(body)
         rt_holder["rt"].mark_done(body.sender)
         return {"ok": True}
 

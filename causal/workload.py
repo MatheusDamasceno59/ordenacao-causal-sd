@@ -43,11 +43,13 @@ def random_workload(
     """Gera passos aleatórios para ``pid``.
 
     A semente é combinada com o identificador do processo, de modo que cada
-    processo tem uma sequência diferente, mas a execução inteira é
-    reproduzível com a mesma semente.
+    processo tem uma sequência diferente, repetível com a mesma configuração.
+    A ordem de chegada na rede pode variar.
     """
     if not 0 <= send_prob <= 1:
         raise ValueError("send_prob deve estar entre 0 e 1")
+    if min(min_delay_ms, min_wait_ms, n_steps) < 0:
+        raise ValueError("tempos e número de passos devem ser não negativos")
     if min_delay_ms > max_delay_ms or min_wait_ms > max_wait_ms:
         raise ValueError("intervalos mínimos maiores que os máximos")
     rng = random.Random(f"{seed}:{pid}")

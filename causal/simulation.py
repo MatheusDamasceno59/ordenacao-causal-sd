@@ -95,6 +95,7 @@ def main(argv: Optional[list[str]] = None) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.jsonl"):
+        old.with_suffix(".count").unlink(missing_ok=True)
         old.unlink()
     nodes = simulate(workloads, processes, out)
     total = sum(len(n.events) for n in nodes.values())

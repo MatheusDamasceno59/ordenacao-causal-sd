@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from .clocks import LamportClock, VectorClock
+from .clocks import LamportClock, VectorClock, validate_vector
 
 LOCAL = "local"
 SEND = "envio"
@@ -87,6 +87,7 @@ class ProcessNode:
         self.vclock = VectorClock(self.index, len(self.processes))
         self._seq = 0
         self._msg_seq = 0
+        self._received: dict[str, tuple[Message, Event]] = {}
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ util
@@ -116,24 +117,55 @@ class ProcessNode:
         """Registra o evento de envio e devolve a mensagem a ser transmitida."""
         if dest not in self.processes or dest == self.pid:
             raise ValueError(f"destino inválido: {dest}")
+        if type(delay_ms) is not int or delay_ms < 0 or not isinstance(payload, str):
+            raise ValueError("atraso ou conteúdo inválido")
         with self._lock:
             self._msg_seq += 1
             msg_id = f"m-{self.pid}-{self._msg_seq}"
             lam = self.lamport.tick()
             vec = self.vclock.tick()
             ev = self._record(SEND, lam, vec, description=f"envia {msg_id} para {dest}", msg_id=msg_id, peer=dest, delay_ms=delay_ms)
-            msg = Message(msg_id=msg_id, sender=self.pid, dest=dest, lamport=lam, vector=vec, send_event=ev.id, payload=payload, delay_ms=delay_ms)
+            msg = Message(
+                msg_id=msg_id, sender=self.pid, dest=dest, lamport=lam, vector=vec.copy(), send_event=ev.id, payload=payload, delay_ms=delay_ms
+            )
             return ev, msg
 
-    def receive(self, msg: Message) -> Event:
+    def _validate(self, msg: Message) -> None:
         if msg.dest != self.pid:
             raise ValueError(f"mensagem para {msg.dest} entregue a {self.pid}")
+        if msg.sender not in self.processes or msg.sender == self.pid:
+            raise ValueError(f"remetente inválido: {msg.sender}")
+        if any(not isinstance(x, str) or not x.strip() for x in (msg.msg_id, msg.send_event)):
+            raise ValueError("identificador vazio ou inválido")
+        if not isinstance(msg.payload, str) or type(msg.delay_ms) is not int or msg.delay_ms < 0:
+            raise ValueError("atraso ou conteúdo inválido")
+        if type(msg.lamport) is not int or msg.lamport < 1:
+            raise ValueError("Lamport inválido")
+        validate_vector(msg.vector, len(self.processes))
+        if max(msg.vector) > msg.lamport or msg.vector[self.index] > self._seq:
+            raise ValueError("vetor incompatível com os relógios")
+        origin_seq = msg.vector[self.processes.index(msg.sender)]
+        if not origin_seq or msg.send_event != f"{msg.sender}-{origin_seq}":
+            raise ValueError("evento de envio incompatível com o vetor")
+
+    def receive(self, msg: Message) -> Event:
+        """Valida, deduplica e registra sob o mesmo lock, inclusive em retries concorrentes."""
         with self._lock:
+            msg = Message.from_dict(msg.to_dict())
+            self._validate(msg)
+            previous = self._received.get(msg.msg_id)
+            if previous is not None:
+                original, event = previous
+                if msg != original:
+                    raise ValueError(f"msg_id reutilizado com dados diferentes: {msg.msg_id}")
+                return event
             lam = self.lamport.update(msg.lamport)
             vec = self.vclock.update(msg.vector)
-            return self._record(
+            event = self._record(
                 RECEIVE, lam, vec, description=f"recebe {msg.msg_id} de {msg.sender}", msg_id=msg.msg_id, peer=msg.sender, delay_ms=msg.delay_ms
             )
+            self._received[msg.msg_id] = (msg, event)
+            return event
 
 
 class JsonlSink:
@@ -142,6 +174,9 @@ class JsonlSink:
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.count_path = self.path.with_suffix(".count")
+        self.count_path.unlink(missing_ok=True)
+        self._count = 0
         self._fh = self.path.open("w", encoding="utf-8")
         self._lock = threading.Lock()
 
@@ -149,9 +184,13 @@ class JsonlSink:
         with self._lock:
             self._fh.write(ev.to_json() + "\n")
             self._fh.flush()
+            self._count += 1
 
     def close(self) -> None:
-        self._fh.close()
+        with self._lock:
+            if not self._fh.closed:
+                self._fh.close()
+                self.count_path.write_text(f"{self._count}\n", encoding="utf-8")
 
 
 def load_events(paths) -> list[Event]:

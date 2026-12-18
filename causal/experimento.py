@@ -1,12 +1,7 @@
-"""Experimento: quanto o relógio de Lamport "erra" ao sugerir ordem?
+"""Precisão de inferir causalidade do menor para o maior valor de Lamport.
 
-Roda várias execuções aleatórias no simulador, variando o número de processos,
-e mede (somando todas as execuções):
-
-* a fração de pares concorrentes;
-* quantos pares concorrentes recebem L(a) != L(b) (ordem "falsa" de Lamport);
-* a precisão de usar L(a) < L(b) como indício de a -> b;
-* divergências do relógio vetorial e violações de Lamport (devem ser zero).
+Soma os numeradores e denominadores das simulações antes de dividir.
+Exclui empates. A comparação é feita com todos os pares e entre processos distintos.
 
 Uso::
 
@@ -18,12 +13,14 @@ from __future__ import annotations
 import argparse
 from typing import Optional
 
-from .analysis import analyze
+from .analysis import analyze, ratio
 from .simulation import all_events, simulate
 from .workload import random_workload
 
 
 def experiment(n_processes: int, runs: int, steps: int) -> dict:
+    if min(n_processes, runs, steps) < 1:
+        raise ValueError("processos, execuções e passos devem ser positivos")
     procs = [f"P{i}" for i in range(1, n_processes + 1)]
     keys = (
         "pares",
@@ -31,6 +28,8 @@ def experiment(n_processes: int, runs: int, steps: int) -> dict:
         "lamport_concorrentes_com_ordem_falsa",
         "lamport_pares_ordenados",
         "lamport_pares_ordenados_realmente_causais",
+        "lamport_interprocessos_ordenados",
+        "lamport_interprocessos_causais",
         "vetorial_divergencias",
         "lamport_violacoes",
     )
@@ -50,17 +49,16 @@ def main(argv: Optional[list[str]] = None) -> None:
     ap.add_argument("--execucoes", type=int, default=20)
     ap.add_argument("--passos", type=int, default=10)
     args = ap.parse_args(argv)
-    print(
-        "| Processos | Pares | Concorrentes | Concorrentes que Lamport ordena | Precisão de L(a)<L(b) | Divergências vetorial | Violações Lamport |"
-    )
-    print("|---|---|---|---|---|---|---|")
+    print("| Processos | Pares | Concorrentes | L distintos entre concorrentes | Precisão geral | Entre processos distintos | Div. V | Viol. L |")
+    print("|---|---|---|---|---|---|---|---|")
     for n in (int(x) for x in args.processos.split(",")):
         t = experiment(n, args.execucoes, args.passos)
         conc = t["pares_concorrentes"]
         print(
-            f"| {n} | {t['pares']} | {conc} ({100 * conc / t['pares']:.1f}%) | "
-            f"{t['lamport_concorrentes_com_ordem_falsa']} ({100 * t['lamport_concorrentes_com_ordem_falsa'] / conc:.1f}%) | "
-            f"{100 * t['lamport_pares_ordenados_realmente_causais'] / t['lamport_pares_ordenados']:.1f}% | "
+            f"| {n} | {t['pares']} | {ratio(conc, t['pares'])} | "
+            f"{ratio(t['lamport_concorrentes_com_ordem_falsa'], conc)} | "
+            f"{ratio(t['lamport_pares_ordenados_realmente_causais'], t['lamport_pares_ordenados'])} | "
+            f"{ratio(t['lamport_interprocessos_causais'], t['lamport_interprocessos_ordenados'])} | "
             f"{t['vetorial_divergencias']} | {t['lamport_violacoes']} |"
         )
 

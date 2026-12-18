@@ -1,0 +1,44 @@
+@page {
+  size: A4;
+  margin: 21mm 19mm 19mm;
+  @top-left { font: bold 8pt "Noto Sans"; color:#355b6c; content: "UFU   /   FACOM      •      SISTEMAS DISTRIBUÍDOS"; }
+  @top-right { font: bold 8pt "Noto Sans"; color:#355b6c; content: "FACOM32606      /      2026/2"; }
+  @bottom-left { font: bold 8pt "Noto Sans"; color:#355b6c; content: "ORDENAÇÃO CAUSAL DE EVENTOS"; }
+  @bottom-right { font: bold 8pt "Noto Sans"; color:#355b6c; content: counter(page) "   /   " counter(pages); }
+}
+@page :first {
+  @top-left { font: bold 8pt "Noto Sans"; color:#355b6c; content: none }
+  @top-right { font: bold 8pt "Noto Sans"; color:#355b6c; content: none }
+  @bottom-left { font: bold 8pt "Noto Sans"; color:#355b6c; content: none }
+  @bottom-right { font: bold 8pt "Noto Sans"; color:#355b6c; content: none }
+}
+body { margin: 0; color: #1d3241; font: 10.4pt/1.42 "Noto Sans", "DejaVu Sans", sans-serif; }
+h1, h2, h3 { font-family: "Noto Sans",sans-serif; line-height: 1.18; color: #123957; }
+h1 { padding: 16mm 0 12mm; margin: 24mm 0 11mm; border-top: 5pt solid #087873; border-bottom: 1pt solid #b4caca; font-size: 32pt; letter-spacing:-.7pt; }
+h1 + p { font-size: 12pt; line-height: 1.75; }
+h1 + p strong { display:block; color:#087873; font-size: 14pt; }
+h1 + p + p { border-left: 3pt solid #087873; margin: 17mm 0 20mm; padding: 1mm 0 1mm 5mm; font-size: 12pt; line-height: 2; }
+h2 { break-before: page; border-top: 2pt solid #087873; padding-top: 5mm; margin: 0 0 5mm; font-size: 20pt; letter-spacing: -.45pt; }
+h3 { font-size: 12.7pt; margin: 5mm 0 2.4mm; color: #006e6a; }
+p { margin: 2.7mm 0; orphans:2; widows:2; }
+a { color: #046964; text-decoration: underline; }
+strong { color: #123957; }
+ul, ol { padding-left: 5.3mm; margin: 3mm 0; }
+li { margin-bottom: 2.2mm; padding-left: 1mm; }
+li::marker { font-weight:bold; color:#087873; }
+blockquote { background:#ecf5f3; border-left: 2.5pt solid #008079; margin: 4mm 0; padding: .7mm 4mm; font-weight: 600; break-inside: avoid; }
+table { width:100%; margin: 3mm 0 4mm; border-collapse: collapse; font-size:9.2pt; line-height:1.3; font-variant-numeric:tabular-nums; }
+td, th { padding: 1.55mm 2.2mm; text-align:left; border-bottom: .4pt solid #d3dfe2; }
+th { color:white; background:#153e56; }
+tbody tr:nth-child(even) { background:#eef4f6; }
+tr { break-inside: avoid; }
+img { display:block; width:100%; max-height:103mm; object-fit:contain; margin: 2mm auto; }
+img[src="arquitetura.png"] { max-height:77mm; }
+p:has(img) + p { font-size:9pt; line-height:1.4; margin: 1mm 0 4mm; color:#476374; }
+code { font: .89em "DejaVu Sans Mono",monospace; color:#134d61; overflow-wrap:anywhere; }
+pre { margin: 2.5mm 0; background:#eff4f7; padding:2mm 3mm; break-inside:avoid; }
+pre { font-size:9.3pt; line-height:1.23; white-space:pre-wrap; }
+h2[id^="6-"] ~ p { font-size:10.1pt; }
+h2[id^="7-"] + p + table td { padding:1.35mm 2mm; }
+h2[id^="9-"] ~ table { font-size:8.8pt; }
+h2[id="referências"] ~ p { margin: 5mm 0; padding-left: 6mm; text-indent:-6mm; font-size:10.7pt; line-height:1.55; }

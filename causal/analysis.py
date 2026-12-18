@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from .clocks import Ordering, compare, format_vector
+from .integrity import validate_log
 from .node import RECEIVE, SEND, Event, load_events
 
 CAUSAL = "causal"
@@ -76,7 +77,7 @@ class Analysis:
 
     @property
     def lamport_false_order(self) -> list[PairResult]:
-        """Pares concorrentes aos quais Lamport atribui uma ordem (L diferentes)."""
+        """Pares concorrentes com escalares distintos (L diferentes)."""
         return [p for p in self.concurrent_pairs if p.lamport != "L(a)=L(b)"]
 
     @property
@@ -85,7 +86,11 @@ class Analysis:
 
     def summary(self) -> dict:
         ordered = self.lamport_ordered_pairs
-        truly = [p for p in ordered if p.truth != CONCURRENT]
+        cross = [p for p in ordered if p.a.process != p.b.process]
+
+        def correct(p: PairResult) -> bool:
+            return p.truth == ("a->b" if p.a.lamport < p.b.lamport else "b->a")
+
         return {
             "processos": len(self.processes),
             "eventos": len(self.events),
@@ -98,7 +103,9 @@ class Analysis:
             "lamport_violacoes": len(self.lamport_violations),
             "lamport_concorrentes_com_ordem_falsa": len(self.lamport_false_order),
             "lamport_pares_ordenados": len(ordered),
-            "lamport_pares_ordenados_realmente_causais": len(truly),
+            "lamport_pares_ordenados_realmente_causais": sum(map(correct, ordered)),
+            "lamport_interprocessos_ordenados": len(cross),
+            "lamport_interprocessos_causais": sum(map(correct, cross)),
         }
 
 
@@ -222,6 +229,12 @@ def write_csvs(an: Analysis, out: Path) -> None:
             w.writerow([p.a.id, p.b.id, p.truth, p.vector, p.lamport, p.a.lamport, p.b.lamport, format_vector(p.a.vector), format_vector(p.b.vector)])
 
 
+def ratio(num: int, den: int) -> str:
+    if not den:
+        return "não aplicável (0 pares elegíveis)"
+    return f"{num}/{den} ({100 * num / den:.1f}%)".replace(".", ",")
+
+
 def render_markdown(an: Analysis, max_examples: int = 10, diagram: Optional[str] = None) -> str:
     s = an.summary()
     L: list[str] = []
@@ -238,18 +251,28 @@ def render_markdown(an: Analysis, max_examples: int = 10, diagram: Optional[str]
     add(f"| Pares concorrentes (a ‖ b) | {s['pares_concorrentes']} |")
     add(f"| Divergências entre relógio vetorial e a referência | **{s['vetorial_divergencias']}** |")
     add(f"| Violações da condição de relógio de Lamport (a → b mas L(a) ≥ L(b)) | **{s['lamport_violacoes']}** |")
-    add(f"| Pares concorrentes aos quais Lamport atribui uma ordem | {s['lamport_concorrentes_com_ordem_falsa']} de {s['pares_concorrentes']} |")
+    add(f"| Pares concorrentes com escalares distintos | {s['lamport_concorrentes_com_ordem_falsa']} de {s['pares_concorrentes']} |")
     ordered = s["lamport_pares_ordenados"]
-    pct = 100 * s["lamport_pares_ordenados_realmente_causais"] / ordered if ordered else 0
-    add(f"| Pares com L(a) ≠ L(b) que são de fato causais | {s['lamport_pares_ordenados_realmente_causais']} de {ordered} ({pct:.1f}%) |")
+    general = ratio(s["lamport_pares_ordenados_realmente_causais"], ordered)
+    cross_ratio = ratio(s["lamport_interprocessos_causais"], s["lamport_interprocessos_ordenados"])
+    add(f"| Precisão da heurística, todos os processos | {general} |")
+    add(f"| Precisão da heurística, somente entre processos distintos | {cross_ratio} |")
     add(f"| Mensagens ultrapassadas por outra do mesmo canal | {s['mensagens_fora_de_ordem']} |")
     add("")
     add(
-        "Leitura: o relógio vetorial classifica todos os pares exatamente como a "
-        "relação aconteceu-antes reconstruída da execução. O relógio de Lamport "
-        "nunca contradiz a causalidade, mas ordena pares concorrentes, então "
-        "L(a) < L(b) sozinho não permite concluir que a → b.\n"
+        "A heurística considera cada par com L(a) ≠ L(b) uma vez e prevê causalidade do menor para o maior valor. "
+        "A precisão é a fração de previsões que coincidem com a direção do grafo. Não é uma taxa de erro do algoritmo de Lamport.\n"
     )
+    if not an.pairs:
+        add("Sem pares para comparação.\n")
+    else:
+        add(
+            f"Em {len(an.pairs)} pares, o vetorial divergiu da referência em {len(an.vector_mismatches)}. "
+            f"Dos {len(an.causal_pairs)} pares causais, {len(an.lamport_violations)} violaram a condição de Lamport. "
+            f"Houve {len(an.lamport_false_order)} pares concorrentes com escalares distintos.\n"
+        )
+    if an.vector_mismatches or an.lamport_violations:
+        add("**Atenção.** Há inconsistências nos timestamps. Confira as relações em `pares.csv`.\n")
 
     add("## Eventos por processo\n")
     for p in an.processes:
@@ -273,17 +296,13 @@ def render_markdown(an: Analysis, max_examples: int = 10, diagram: Optional[str]
         )
     add("")
 
-    add('## Lamport x vetorial: pares concorrentes que Lamport "ordena"\n')
-    add(
-        "Em todos estes pares L(a) ≠ L(b), o que sugeriria uma ordem, mas os "
-        "vetores são incomparáveis: nenhum evento pode ter influenciado o outro.\n"
-    )
+    add("## Pares concorrentes no grafo com valores distintos de Lamport\n")
     add("| a | b | L(a) | L(b) | V(a) | V(b) | Vetorial |")
     add("|---|---|---|---|---|---|---|")
     examples = [p for p in an.lamport_false_order if p.a.process != p.b.process]
     examples.sort(key=lambda p: -abs(p.a.lamport - p.b.lamport))
     for p in examples[:max_examples]:
-        add(f"| {p.a.id} | {p.b.id} | {p.a.lamport} | {p.b.lamport} | {format_vector(p.a.vector)} | {format_vector(p.b.vector)} | concorrentes |")
+        add(f"| {p.a.id} | {p.b.id} | {p.a.lamport} | {p.b.lamport} | {format_vector(p.a.vector)} | {format_vector(p.b.vector)} | {p.vector} |")
     add("")
 
     add("## Exemplos de pares causais entre processos diferentes\n")
@@ -299,12 +318,13 @@ def render_markdown(an: Analysis, max_examples: int = 10, diagram: Optional[str]
     add("")
 
     add("## Ordem total de Lamport (L, processo)\n")
-    add(" → ".join(f"{e.id}({e.lamport})" for e in lamport_total_order(an.events, an.processes)))
+    add(" ≺ ".join(f"{e.id}({e.lamport})" for e in lamport_total_order(an.events, an.processes)))
     add("")
-    add(
-        "\nA ordem total é consistente com a causalidade, mas a posição relativa de "
-        "eventos concorrentes é arbitrária (decidida pelo desempate por processo).\n"
-    )
+    add("O símbolo ≺ indica posição na ordenação por escalar e depois por processo. Não implica aconteceu-antes (→).")
+    if an.pairs:
+        position = {e.id: i for i, e in enumerate(lamport_total_order(an.events, an.processes))}
+        inversions = sum((position[p.a.id] < position[p.b.id]) != (p.truth == "a->b") for p in an.causal_pairs)
+        add(f"Pares causais invertidos nessa ordem total: {inversions} de {len(an.causal_pairs)}.\n")
     return "\n".join(L)
 
 
@@ -344,15 +364,24 @@ def draw_diagram(an: Analysis, path: Path) -> bool:
         x, y = xs[e.id], ys[e.process]
         ax.plot(x, y, "o", color=colors.get(e.kind, "k"), ms=8, zorder=3)
         dy = 0.22 if e.seq % 2 else -0.22
-        ax.text(x, y + dy, f"{e.id}\nL={e.lamport}\n{format_vector(e.vector)}", ha="center", va="bottom" if dy > 0 else "top", fontsize=7)
+        ax.text(
+            x,
+            y + dy,
+            f"{e.id}\nL={e.lamport}\n{format_vector(e.vector)}",
+            ha="center",
+            va="bottom" if dy > 0 else "top",
+            fontsize=8,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.7, "alpha": 0.94},
+        )
     for kind, c in colors.items():
         ax.plot([], [], "o", color=c, label=kind)
     ax.legend(loc="upper right", fontsize=8, ncol=3)
     ax.set_xlim(-0.06 * xmax, xmax)
     ax.set_ylim(-0.8, len(an.processes) - 0.2)
     ax.set_yticks([])
-    ax.set_xlabel("tempo físico (s) — usado só para desenhar; a ordem vem dos relógios lógicos")
-    ax.set_title("Diagrama espaço-tempo (setas = mensagens; vermelho = ultrapassada)")
+    scale = "virtual" if all(e.wall_time.startswith("t=") for e in an.events) else "físico"
+    ax.set_xlabel(f"Tempo {scale} desde o primeiro registro (s)")
+    ax.set_title("Mensagens no tempo" + (" • Em vermelho, mensagens ultrapassadas" if any(m["ultrapassada"] for m in an.messages) else ""))
     for spine in ("top", "right", "left"):
         ax.spines[spine].set_visible(False)
     fig.tight_layout()
@@ -361,11 +390,35 @@ def draw_diagram(an: Analysis, path: Path) -> bool:
     return True
 
 
-def run(log_dir: Path, out: Path, quiet: bool = False) -> Analysis:
+def run(log_dir: Path, out: Path, quiet: bool = False, *, expected: list[str] | None = None, strict: bool = False) -> Analysis:
     files = sorted(Path(log_dir).glob("*.jsonl"))
     if not files:
         raise SystemExit(f"nenhum log .jsonl encontrado em {log_dir}")
-    an = analyze(load_events(files))
+    events = []
+    try:
+        # Arquivos históricos sem contagens continuam legíveis. Em novos logs,
+        # conferir também a cauda de cada sequência, mesmo após o último envio.
+        counts = set(Path(log_dir).glob("*.count")) if strict else set()
+        if counts and counts != {f.with_suffix(".count") for f in files}:
+            raise ValueError("conjunto incompleto de contagens de eventos")
+        for path in files:
+            batch = load_events([path])
+            if counts and len(batch) != int(path.with_suffix(".count").read_text(encoding="utf-8")):
+                raise ValueError(f"contagem de eventos divergente: {path.name}")
+            if strict and (not batch or any(e.process != path.stem for e in batch)):
+                raise ValueError(f"arquivo vazio ou processo incompatível: {path.name}")
+            for event in batch:
+                _parse_time(event.wall_time)
+            events.extend(batch)
+        processes = expected if expected is not None else (["P1", "P2", "P3"] if strict else sorted({e.process for e in events}))
+        validate_log(events, processes)
+        an = analyze(events)
+        if strict:
+            an.processes = processes
+            if not an.vector_mismatches and not an.lamport_violations:
+                validate_log(events, processes, replay=True)
+    except (ValueError, TypeError, OverflowError, OSError) as exc:
+        raise SystemExit(f"log inválido: {exc}") from exc
     out.mkdir(parents=True, exist_ok=True)
     write_csvs(an, out)
     has_diagram = draw_diagram(an, out / "diagrama.png")
@@ -378,12 +431,14 @@ def run(log_dir: Path, out: Path, quiet: bool = False) -> Analysis:
         print(f" Causais: {s['pares_causais']}  Concorrentes: {s['pares_concorrentes']}")
         print(f" Vetorial x referência: {s['vetorial_divergencias']} divergências")
         print(f" Lamport: {s['lamport_violacoes']} violações da condição de relógio")
-        print(
-            f" Lamport ordena {s['lamport_concorrentes_com_ordem_falsa']} de {s['pares_concorrentes']} pares concorrentes (não detecta concorrência)"
-        )
+        print(f" Escalares distintos em {s['lamport_concorrentes_com_ordem_falsa']} de {s['pares_concorrentes']} pares concorrentes")
         print(f" Mensagens ultrapassadas: {s['mensagens_fora_de_ordem']}")
         print(f" Saídas em {out}/: relatorio_execucao.md, eventos.csv, pares.csv" + (", diagrama.png" if has_diagram else ""))
         print("=" * 64)
+        print(" Precisão geral:", ratio(s["lamport_pares_ordenados_realmente_causais"], s["lamport_pares_ordenados"]))
+        print(" Precisão entre processos distintos:", ratio(s["lamport_interprocessos_causais"], s["lamport_interprocessos_ordenados"]))
+    if strict and (an.vector_mismatches or an.lamport_violations):
+        raise SystemExit(1)
     return an
 
 
@@ -391,11 +446,11 @@ def main(argv: Optional[list[str]] = None) -> None:
     ap = argparse.ArgumentParser(description="Analisa os logs dos processos")
     ap.add_argument("--logs", default="logs")
     ap.add_argument("--out", default="resultados")
-    ap.add_argument("--strict", action="store_true", help="sai com erro se houver divergência ou violação")
+    ap.add_argument("--strict", action="store_true", help="exige logs íntegros, processos esperados e relógios coerentes")
+    ap.add_argument("--processes", help="IDs na ordem dos vetores (padrão em --strict: P1,P2,P3)")
     args = ap.parse_args(argv)
-    an = run(Path(args.logs), Path(args.out))
-    if args.strict and (an.vector_mismatches or an.lamport_violations):
-        raise SystemExit(1)
+    expected = [p.strip() for p in args.processes.split(",")] if args.processes is not None else None
+    run(Path(args.logs), Path(args.out), strict=args.strict, expected=expected)
 
 
 if __name__ == "__main__":

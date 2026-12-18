@@ -1,12 +1,13 @@
 # Sobe 3 processos independentes (um container cada) e, quando todos terminam,
 # roda o analisador que compara Lamport x vetorial.
 #
-#   docker compose up --build                       # carga aleatória (SEED=42)
-#   SCENARIO=cenarios/classico.json docker compose up --build
-#   SEED=7 N_STEPS=15 docker compose up --build
+#   make demo
+#   make demo-classico
+#   SEED=7 N_STEPS=15 make demo
 
 x-processo: &processo
   build: .
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
   image: ordenacao-causal:latest
   volumes:
     - ./logs:/logs
@@ -20,29 +21,31 @@ x-processo: &processo
     SEND_PROB: ${SEND_PROB:-0.5}
     MIN_DELAY_MS: ${MIN_DELAY_MS:-50}
     MAX_DELAY_MS: ${MAX_DELAY_MS:-2000}
+    STARTUP_TIMEOUT_S: ${STARTUP_TIMEOUT_S:-60}
+    BARRIER_TIMEOUT_S: ${BARRIER_TIMEOUT_S:-60}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 services:
   p1:
     <<: *processo
-    container_name: p1
     environment:
       <<: *env
       PROCESS_ID: P1
   p2:
     <<: *processo
-    container_name: p2
     environment:
       <<: *env
       PROCESS_ID: P2
   p3:
     <<: *processo
-    container_name: p3
     environment:
       <<: *env
       PROCESS_ID: P3
 
   analisador:
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    healthcheck:
+      disable: true
     image: ordenacao-causal:latest
     depends_on:
       p1: {condition: service_completed_successfully}

@@ -1,152 +1,115 @@
 # Ordenação causal de eventos com relógios de Lamport e vetoriais
 
-[![CI](https://github.com/MatheusDamasceno59/ordenacao-causal-sd/actions/workflows/ci.yml/badge.svg)](https://github.com/MatheusDamasceno59/ordenacao-causal-sd/actions/workflows/ci.yml)
+**Sistemas Distribuídos · FACOM32606 · UFU/FACOM · 2026/2**  
+Prof. Dr. Diego Nunes Molinos
 
-Trabalho final de **Sistemas Distribuídos (FACOM32606 – UFU)**.
+- Matheus Henrique Damasceno Miguel — 12421BSI292
+- Eugenio Henrique Marins — 11911BCC048
+- Anderson de Souza Filho
 
-Sistema distribuído com três (ou mais) processos independentes, cada um em seu
-próprio container Docker, que geram eventos locais e trocam mensagens por HTTP
-com **atrasos de rede simulados**. Cada evento é registrado com o timestamp do
-**relógio de Lamport** e do **relógio vetorial**. Ao final, um analisador
-identifica quais pares de eventos são **causalmente relacionados** e quais são
-**concorrentes**, e compara o que cada relógio consegue concluir.
+[Relatório técnico em PDF](docs/relatorio.pdf) · [Fonte em Markdown](docs/relatorio.md) · [Cenário clássico](docs/exemplo/classico/relatorio_execucao.md) · [Carga com semente 42](docs/exemplo/aleatorio-seed42/relatorio_execucao.md) · [CI](.github/workflows/ci.yml)
 
-![Diagrama espaço-tempo do cenário clássico](docs/exemplo/classico/diagrama.png)
+O Compose configura três processos independentes (P1, P2 e P3). Cada um mantém dois relógios, gera eventos locais, envia mensagens por HTTP com atrasos simulados e grava eventos em JSONL. Um quarto serviço analisa as relações causais e a concorrência após o término dos três processos. O simulador em memória também permite variar a quantidade de participantes.
 
-## Requisitos atendidos
+![Mensagens do cenário clássico](docs/exemplo/classico/diagrama.png)
 
-| Requisito do enunciado | Onde está |
-|---|---|
-| Pelo menos três processos independentes | `docker-compose.yml`: serviços `p1`, `p2`, `p3` (um container e um processo do SO cada) |
-| Eventos locais e troca de mensagens | `causal/node.py` (`local_event`, `send`, `receive`) e API HTTP em `causal/server.py` |
-| Relógios de Lamport | `causal/clocks.py` → `LamportClock` |
-| Relógios vetoriais | `causal/clocks.py` → `VectorClock` e `compare` |
-| Identificar eventos causais e concorrentes | `causal/analysis.py` (compara com a relação aconteceu-antes reconstruída da execução) |
-| Atrasos na comunicação | cada envio espera um atraso aleatório (ou definido no cenário) antes de ser entregue |
-| Registrar eventos com timestamps lógicos | `logs/P*.jsonl` (uma linha JSON por evento) e `resultados/eventos.csv` |
-| Demonstração comparando Lamport e vetorial | `resultados/relatorio_execucao.md` e `diagrama.png` |
+No exemplo, P1 envia `m-P1-2` antes de `m-P1-3`. P3 recebe as mensagens na ordem inversa. Para verificar o efeito nos relógios, compare P3-4 e P3-6 na [tabela de eventos](docs/exemplo/classico/eventos.csv).
 
-## Como executar
+## Execução distribuída
 
-Pré-requisito: **Docker** com o plugin **Compose** (Docker Desktop já inclui).
+Na raiz da cópia extraída ou do repositório, use um terminal POSIX com GNU Make, Docker Engine ativo e acessível, Docker Compose com suporte a `service_completed_successfully` e Buildx. A primeira construção requer acesso à imagem Python e ao índice de pacotes. Use pastas `logs/` e `resultados/` graváveis pelo usuário atual. Os comandos reutilizam essas pastas. Copie as saídas que quiser preservar antes da próxima execução.
 
 ```bash
-git clone https://github.com/MatheusDamasceno59/ordenacao-causal-sd.git
-cd ordenacao-causal-sd
-
-# Cenário fixo (sempre o mesmo resultado, usado no relatório)
 make demo-classico
-
-# Carga aleatória e reproduzível (troque SEED para outra execução)
 make demo
 SEED=7 N_STEPS=15 make demo
 ```
 
-Sem `make`, os comandos equivalentes são:
+Sem Make, use `SCENARIO=cenarios/classico.json sh scripts/demo.sh` ou `sh scripts/demo.sh`. O script cria os diretórios, informa UID e GID ao Compose, constrói a imagem compartilhada e aguarda o código de saída do analisador. Para remover os contêineres mantendo as saídas, use `docker compose down`. O alvo `make limpar` também remove as saídas locais.
+
+A semente controla as ações e os atrasos sorteados por processo. Em HTTP, escalonamento e latência podem mudar a ordem de chegada, inclusive no roteiro fixo. Os contêineres usam a rede privada do Compose, sem publicar portas no host.
+
+| Variável do Compose | Padrão | Efeito |
+|---|---|---|
+| `SCENARIO` | vazio | Caminho do roteiro JSON na imagem. Vazio seleciona a carga aleatória. |
+| `SEED` / `N_STEPS` | 42 / 10 | Semente e ações por processo na carga aleatória |
+| `SEND_PROB` | 0.5 | Probabilidade de envio por ação |
+| `MIN_DELAY_MS` / `MAX_DELAY_MS` | 50 / 2000 | Intervalo de atraso da carga aleatória em milissegundos |
+| `STARTUP_TIMEOUT_S` / `BARRIER_TIMEOUT_S` | 60 / 60 | Prazo de descoberta e prazo de cada barreira em segundos |
+| `LOG_LEVEL` | INFO | Nível de registro do servidor |
+
+## Simulador, testes e análise sem Docker
+
+Use Python 3.11, 3.12 ou 3.13 com `venv`, pip, Make e acesso ao índice de pacotes. Os testes de integração precisam de portas locais livres e permissão para abrir sockets. No Windows, os comandos abaixo podem ser usados pelo WSL com os mesmos pré-requisitos.
 
 ```bash
-mkdir -p logs resultados
-SCENARIO=cenarios/classico.json docker compose up --build --exit-code-from analisador
+python -m venv .venv
+. .venv/bin/activate
+make instalar
+make simular
+make testes
+make lint
+make experimento
 ```
 
-Ao terminar, os três processos saem com código 0 e o serviço `analisador` imprime
-o resumo:
-
-```
- Eventos: 20  Mensagens: 5  Pares: 190
- Causais: 123  Concorrentes: 67
- Vetorial x referência: 0 divergências
- Lamport: 0 violações da condição de relógio
- Lamport ordena 53 de 67 pares concorrentes (não detecta concorrência)
- Mensagens ultrapassadas: 1
-```
-
-Os arquivos gerados ficam em:
-
-* `logs/P1.jsonl`, `logs/P2.jsonl`, `logs/P3.jsonl`: eventos de cada processo;
-* `resultados/relatorio_execucao.md`: tabelas de eventos, mensagens e comparação;
-* `resultados/eventos.csv` e `resultados/pares.csv`: dados para planilha;
-* `resultados/diagrama.png`: diagrama espaço-tempo.
-
-Exemplos já gerados estão em [`docs/exemplo/`](docs/exemplo/).
-
-### Sem Docker
+`make simular` executa o clássico em tempo virtual. `make experimento` agrega 20 sementes por tamanho (3, 5 e 8 processos). Para auditar os registros já incluídos, use, por exemplo,
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-make simular      # simulador em memória, mesma lógica dos containers
-make testes       # 94 testes automatizados
-make experimento  # tabela Lamport x vetorial com 3, 5 e 8 processos
+python -m causal.analysis --strict --logs docs/exemplo/classico --out resultados/classico
+python -m causal.analysis --strict --logs docs/exemplo/aleatorio-seed42 --out resultados/seed42
+python -m causal.analysis --strict --logs docs/reexecucao/aleatorio-seed42 --out resultados/http42
 ```
 
-### Parâmetros
+Para outro conjunto de processos, informe os mesmos IDs na ordem dos componentes vetoriais.
 
-| Variável | Padrão | Significado |
+```bash
+python -m causal.simulation --processes P1,P2,P3,P4,P5 --seed 7 --out logs/cinco
+python -m causal.analysis --strict --processes P1,P2,P3,P4,P5 --logs logs/cinco --out resultados/cinco
+```
+
+## Como interpretar os resultados
+
+O grafo de referência usa as arestas entre eventos locais sucessivos e entre cada envio e seu recebimento. A alcançabilidade determina a relação aconteceu-antes (→). A ordem total (≺) usa o escalar e, em caso de empate, o índice do processo. Duas posições nessa ordem podem representar eventos concorrentes.
+
+| Evento em Pi | Lamport | Vetorial |
 |---|---|---|
-| `SCENARIO` | vazio | arquivo de cenário JSON; vazio = carga aleatória |
-| `SEED` | 42 | semente da carga aleatória (reprodutibilidade) |
-| `N_STEPS` | 10 | ações por processo |
-| `SEND_PROB` | 0.5 | probabilidade de uma ação ser envio |
-| `MIN_DELAY_MS` / `MAX_DELAY_MS` | 50 / 2000 | faixa do atraso simulado de rede |
-| `LOG_LEVEL` | INFO | nível do log no terminal |
+| Local ou envio | `L += 1` | `V[i] += 1` |
+| Recebimento de (t, W) | `L = max(L, t) + 1` | Máximo componente a componente com W, seguido de `V[i] += 1` |
 
-## Arquitetura
+Para A = V(a) e B = V(b), as desigualdades abaixo são componente a componente.
 
-![Arquitetura](docs/arquitetura.png)
+| Resultado | Condição |
+|---|---|
+| Antes (a → b) | A ≤ B e A ≠ B |
+| Depois (b → a) | B ≤ A e A ≠ B |
+| Igual | A = B em todas as posições |
+| Concorrente (a ‖ b) | Alguma posição tem A menor que B e outra tem A maior que B |
 
-Ciclo de vida de cada processo (`causal/server.py`):
+Se a → b, então L(a) < L(b). A heurística experimental considera cada par com L(a) ≠ L(b) uma vez e prevê causalidade do menor valor para o maior. A precisão divide os acertos de direção pelo total de pares elegíveis. Essa medida avalia a inferência. A condição do relógio é verificada separadamente.
 
-1. sobe a API (`/saude`, `/mensagem`, `/pronto`, `/fim`, `/estado`);
-2. espera os pares responderem em `/saude` e passa por uma barreira (`/pronto`) para todos começarem juntos;
-3. executa a carga: eventos locais e envios; cada envio dorme o atraso simulado antes do `POST /mensagem`;
-4. espera suas mensagens serem entregues, avisa `/fim` aos pares e encerra quando todos terminaram.
+| Execução | Pares | Precisão geral | Entre processos distintos |
+|---|---:|---:|---:|
+| [Clássico original](docs/exemplo/classico/) | 190 | 123/176 (69,9%) | 64/117 (54,7%) |
+| [Semente 42 original](docs/exemplo/aleatorio-seed42/) | 1.081 | 685/1.040 (65,9%) | 340/695 (48,9%) |
+| [Clássico HTTP local](docs/reexecucao/classico/) | 190 | 123/176 (69,9%) | 64/117 (54,7%) |
+| [Semente 42 HTTP local](docs/reexecucao/aleatorio-seed42/) | 1.081 | 687/1.040 (66,1%) | 342/695 (49,2%) |
 
-Regras dos relógios (`causal/clocks.py`):
+## Arquitetura e integridade
 
-| Evento | Lamport | Vetorial (processo *i*) |
-|---|---|---|
-| local ou envio | `L = L + 1` | `V[i] = V[i] + 1` |
-| recebimento de (`t`, `W`) | `L = max(L, t) + 1` | `V[k] = max(V[k], W[k])` para todo *k*; `V[i] += 1` |
-| comparação | `a → b ⇒ L(a) < L(b)` (só uma direção) | `a → b ⇔ V(a) ≤ V(b)` e `V(a) ≠ V(b)`; senão, concorrentes |
+![Processos, mensagens e análise](docs/arquitetura.png)
 
-O analisador não confia nos relógios para decidir a verdade: ele reconstrói a
-relação aconteceu-antes pelo fecho transitivo da ordem local de cada processo e
-dos pares envio/recebimento, e só então confere o que cada relógio diz.
+- `causal/clocks.py` implementa os dois relógios e a comparação. `causal/node.py` registra cada evento e deduplica recebimentos por `msg_id` sob o mesmo bloqueio. Um reenvio idêntico devolve o evento anterior. Uma colisão com conteúdo diferente é rejeitada. A memória de deduplicação dura uma execução.
+- `causal/server.py` expõe `/saude`, `/estado`, `/mensagem`, `/pronto` e `/fim`. Valida remetente e destino, ignora proxies de ambiente e limita as barreiras. Avisos de controle aceitam o formato anterior com apenas `sender`. Quando enviado, `dest` deve identificar o receptor. São verificações de consistência, sem autenticação de rede.
+- `causal/workload.py` e [classico.json](cenarios/classico.json) definem as ações. `causal/simulation.py` usa os mesmos nós com uma fila de tempo virtual.
+- `causal/integrity.py` verifica identificadores, sequência local desde 1, tipos, vetores, correspondência um a um das mensagens, canais e ciclos. `--strict` exige por padrão P1, P2 e P3, valida arquivos e contagens e retorna código diferente de zero em inconsistências estruturais, divergências vetoriais, violações escalares ou timestamps incompatíveis com as regras.
+- `causal/analysis.py` produz `eventos.csv`, `pares.csv`, `relatorio_execucao.md` e `diagrama.png`. O horário físico só orienta o desenho. `causal/experimento.py` calcula as frações por tamanho usando somas antes da divisão.
 
-## Estrutura do repositório
+Cada processo grava `logs/Pi.jsonl` e, no fechamento, `logs/Pi.count`. Se houver contagens, a análise estrita exige uma para cada arquivo e confere o número de registros. Em logs antigos sem nenhuma contagem, a perda de um sufixo local sem dependências observáveis pode passar despercebida. Nos exemplos originais, as contagens foram derivadas das linhas fornecidas.
 
-```
-causal/
-  clocks.py       relógios de Lamport e vetorial, comparação de vetores
-  node.py         processo (eventos, envio, recebimento) e log JSONL
-  server.py       processo real: API FastAPI + execução da carga
-  workload.py     carga aleatória com semente e cenários JSON
-  simulation.py   simulador determinístico em memória (testes e uso sem Docker)
-  analysis.py     causalidade, concorrência, Lamport x vetorial, relatório e diagrama
-  experimento.py  experimento com várias execuções e números de processos
-cenarios/classico.json   cenário fixo da demonstração
-tests/                   testes unitários, de propriedade e de integração
-docs/relatorio.md        relatório técnico
-docs/exemplo/            saídas de execuções reais via docker compose
-Dockerfile, docker-compose.yml, Makefile, .github/workflows/ci.yml
-```
+## Validação e PDF
 
-## Testes e integração contínua
+A suíte em `tests/` reúne 168 casos. Nas execuções locais com Python 3.11, 3.12 e 3.13, passaram os 168 e a cobertura medida foi de 95% (929 de 980 instruções executáveis no processo de teste). Há testes de propriedades com 40 sementes, falhas de protocolo, logs adulterados e integração com três processos HTTP. A CI está configurada para Python 3.11 e 3.13, seguida dos dois cenários Docker com artefatos separados.
 
-`make testes` roda 94 testes:
+Para regenerar o PDF, instale também Pandoc, as bibliotecas de sistema do WeasyPrint (incluindo Pango) e as fontes Noto Sans e DejaVu Sans/Mono. Na raiz, com o ambiente virtual ativo, execute `python -m pip install -r requirements-docs.txt` e `make relatorio`.
 
-* **unitários** dos relógios, do processo, da carga e da API HTTP;
-* **de propriedade**: 40 execuções aleatórias confirmam que o relógio vetorial
-  classifica todos os pares exatamente como a relação aconteceu-antes e que
-  nenhum par causal viola `L(a) < L(b)`;
-* **de cenário**: valores exatos de Lamport e vetor no cenário clássico;
-* **de integração**: três processos reais do sistema operacional trocando mensagens por HTTP.
-
-O GitHub Actions (`.github/workflows/ci.yml`) roda lint (ruff), testes em
-Python 3.11 e 3.13 e a demonstração completa com `docker compose`, publicando
-logs e resultados como artefato.
-
-## Relatório técnico
-
-Veja [`docs/relatorio.md`](docs/relatorio.md) (versão em PDF: [`docs/relatorio.pdf`](docs/relatorio.pdf)).
+As saídas de cobertura das três versões e a tabela de escala estão em [docs/validacao/](docs/validacao/).
