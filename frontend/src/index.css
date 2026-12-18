@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+
+    /* Painel de ordenação causal: paleta validada pela skill dataviz. */
+    --color-series-local: var(--series-local);
+    --color-series-envio: var(--series-envio);
+    --color-series-recebimento: var(--series-recebimento);
+    --color-status-good: var(--status-good);
+    --color-status-good-text: var(--status-good-text);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-text: var(--status-warning-text);
+    --color-status-critical: var(--status-critical);
+    --color-viz-gridline: var(--viz-gridline);
+    --color-viz-baseline: var(--viz-baseline);
+}
+
+:root {
+    --radius: 0.5rem;
+
+    /* Chrome & ink (dataviz: superfícies e tinta, modo claro) */
+    --background: #f9f9f7;
+    --foreground: #0b0b0b;
+    --card: #fcfcfb;
+    --card-foreground: #0b0b0b;
+    --popover: #fcfcfb;
+    --popover-foreground: #0b0b0b;
+    --primary: #2a78d6;
+    --primary-foreground: #ffffff;
+    --secondary: #f0efec;
+    --secondary-foreground: #0b0b0b;
+    --muted: #f0efec;
+    --muted-foreground: #52514e;
+    --accent: #f0efec;
+    --accent-foreground: #0b0b0b;
+    --destructive: #d03b3b;
+    --border: rgba(11, 11, 11, 0.1);
+    --input: rgba(11, 11, 11, 0.14);
+    --ring: #2a78d6;
+    --sidebar: #fcfcfb;
+    --sidebar-foreground: #0b0b0b;
+    --sidebar-primary: #2a78d6;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f0efec;
+    --sidebar-accent-foreground: #0b0b0b;
+    --sidebar-border: rgba(11, 11, 11, 0.1);
+    --sidebar-ring: #2a78d6;
+
+    /* Categórico (3 tipos de evento, ordem fixa) + status (fixo, nunca temático) */
+    --series-local: #2a78d6;
+    --series-envio: #eb6834;
+    --series-recebimento: #1baf7a;
+    --status-good: #0ca30c;
+    /* Texto/ícone sobre --card precisa de 4.5:1 (AA); o verde/âmbar "de gráfico"
+       acima são fixos por design (ver skill dataviz) e só passam em dark. Estas
+       variantes -text são as mesmas famílias de cor escurecidas para leitura. */
+    --status-good-text: #006300;
+    --status-warning: #fab219;
+    --status-warning-text: #8a5c00;
+    --status-critical: #d03b3b;
+    --viz-gridline: #e1e0d9;
+    --viz-baseline: #8c897f;
+}
+
+.dark {
+    --background: #0d0d0d;
+    --foreground: #ffffff;
+    --card: #1a1a19;
+    --card-foreground: #ffffff;
+    --popover: #1a1a19;
+    --popover-foreground: #ffffff;
+    --primary: #3987e5;
+    --primary-foreground: #ffffff;
+    --secondary: #2c2c2a;
+    --secondary-foreground: #ffffff;
+    --muted: #2c2c2a;
+    --muted-foreground: #c3c2b7;
+    --accent: #2c2c2a;
+    --accent-foreground: #ffffff;
+    --destructive: #d03b3b;
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.16);
+    --ring: #3987e5;
+    --sidebar: #1a1a19;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #3987e5;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #2c2c2a;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.1);
+    --sidebar-ring: #3987e5;
+
+    --series-local: #3987e5;
+    --series-envio: #d95926;
+    --series-recebimento: #199e70;
+    --status-good: #0ca30c;
+    --status-good-text: #0ca30c;
+    --status-warning: #fab219;
+    --status-warning-text: #fab219;
+    --status-critical: #d03b3b;
+    --viz-gridline: #2c2c2a;
+    --viz-baseline: #383835;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    transition: background-color 200ms ease, color 200ms ease;
+    }
+  html {
+    @apply font-sans;
+    }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 30%, transparent);
+    }
+}

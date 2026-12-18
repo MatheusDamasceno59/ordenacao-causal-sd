@@ -1,0 +1,1961 @@
+{
+  "id": "classico",
+  "label": "Clássico (original)",
+  "description": "Roteiro fixo de 3 processos, execução original via Docker Compose.",
+  "ambiente": "docker",
+  "workload": "classico",
+  "sourceDir": "docs/exemplo/classico",
+  "timeScale": "fisico",
+  "processes": [
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "events": [
+    {
+      "id": "P1-1",
+      "process": "P1",
+      "seq": 1,
+      "kind": "local",
+      "lamport": 1,
+      "vector": [
+        1,
+        0,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.509+00:00",
+      "description": "P1 inicia o cálculo",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 1.0
+    },
+    {
+      "id": "P1-2",
+      "process": "P1",
+      "seq": 2,
+      "kind": "envio",
+      "lamport": 2,
+      "vector": [
+        2,
+        0,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.610+00:00",
+      "description": "envia m-P1-1 para P2",
+      "msgId": "m-P1-1",
+      "peer": "P2",
+      "delayMs": 300,
+      "tOffsetMs": 102.0
+    },
+    {
+      "id": "P1-3",
+      "process": "P1",
+      "seq": 3,
+      "kind": "envio",
+      "lamport": 3,
+      "vector": [
+        3,
+        0,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.711+00:00",
+      "description": "envia m-P1-2 para P3",
+      "msgId": "m-P1-2",
+      "peer": "P3",
+      "delayMs": 1500,
+      "tOffsetMs": 203.0
+    },
+    {
+      "id": "P1-4",
+      "process": "P1",
+      "seq": 4,
+      "kind": "envio",
+      "lamport": 4,
+      "vector": [
+        4,
+        0,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.912+00:00",
+      "description": "envia m-P1-3 para P3",
+      "msgId": "m-P1-3",
+      "peer": "P3",
+      "delayMs": 100,
+      "tOffsetMs": 404.0
+    },
+    {
+      "id": "P1-5",
+      "process": "P1",
+      "seq": 5,
+      "kind": "local",
+      "lamport": 5,
+      "vector": [
+        5,
+        0,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:42.014+00:00",
+      "description": "P1 grava resultado parcial",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 1506.0
+    },
+    {
+      "id": "P1-6",
+      "process": "P1",
+      "seq": 6,
+      "kind": "recebimento",
+      "lamport": 9,
+      "vector": [
+        6,
+        4,
+        7
+      ],
+      "wallTime": "2026-12-14T15:17:42.716+00:00",
+      "description": "recebe m-P3-1 de P3",
+      "msgId": "m-P3-1",
+      "peer": "P3",
+      "delayMs": 300,
+      "tOffsetMs": 2208.0
+    },
+    {
+      "id": "P1-7",
+      "process": "P1",
+      "seq": 7,
+      "kind": "local",
+      "lamport": 10,
+      "vector": [
+        7,
+        4,
+        7
+      ],
+      "wallTime": "2026-12-14T15:17:43.115+00:00",
+      "description": "P1 consolida resposta de P3",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 2607.0
+    },
+    {
+      "id": "P2-1",
+      "process": "P2",
+      "seq": 1,
+      "kind": "local",
+      "lamport": 1,
+      "vector": [
+        0,
+        1,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.558+00:00",
+      "description": "P2 lê configuração",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 50.0
+    },
+    {
+      "id": "P2-2",
+      "process": "P2",
+      "seq": 2,
+      "kind": "local",
+      "lamport": 2,
+      "vector": [
+        0,
+        2,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.659+00:00",
+      "description": "P2 valida dados",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 151.0
+    },
+    {
+      "id": "P2-3",
+      "process": "P2",
+      "seq": 3,
+      "kind": "recebimento",
+      "lamport": 3,
+      "vector": [
+        2,
+        3,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:40.913+00:00",
+      "description": "recebe m-P1-1 de P1",
+      "msgId": "m-P1-1",
+      "peer": "P1",
+      "delayMs": 300,
+      "tOffsetMs": 405.0
+    },
+    {
+      "id": "P2-4",
+      "process": "P2",
+      "seq": 4,
+      "kind": "envio",
+      "lamport": 4,
+      "vector": [
+        2,
+        4,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:41.109+00:00",
+      "description": "envia m-P2-1 para P3",
+      "msgId": "m-P2-1",
+      "peer": "P3",
+      "delayMs": 200,
+      "tOffsetMs": 601.0
+    },
+    {
+      "id": "P2-5",
+      "process": "P2",
+      "seq": 5,
+      "kind": "local",
+      "lamport": 5,
+      "vector": [
+        2,
+        5,
+        0
+      ],
+      "wallTime": "2026-12-14T15:17:41.410+00:00",
+      "description": "P2 finaliza",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 902.0
+    },
+    {
+      "id": "P3-1",
+      "process": "P3",
+      "seq": 1,
+      "kind": "local",
+      "lamport": 1,
+      "vector": [
+        0,
+        0,
+        1
+      ],
+      "wallTime": "2026-12-14T15:17:40.508+00:00",
+      "description": "P3 carrega cache",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 0.0
+    },
+    {
+      "id": "P3-2",
+      "process": "P3",
+      "seq": 2,
+      "kind": "local",
+      "lamport": 2,
+      "vector": [
+        0,
+        0,
+        2
+      ],
+      "wallTime": "2026-12-14T15:17:40.610+00:00",
+      "description": "P3 indexa",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 102.0
+    },
+    {
+      "id": "P3-3",
+      "process": "P3",
+      "seq": 3,
+      "kind": "local",
+      "lamport": 3,
+      "vector": [
+        0,
+        0,
+        3
+      ],
+      "wallTime": "2026-12-14T15:17:40.711+00:00",
+      "description": "P3 compacta",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 203.0
+    },
+    {
+      "id": "P3-4",
+      "process": "P3",
+      "seq": 4,
+      "kind": "recebimento",
+      "lamport": 5,
+      "vector": [
+        4,
+        0,
+        4
+      ],
+      "wallTime": "2026-12-14T15:17:41.015+00:00",
+      "description": "recebe m-P1-3 de P1",
+      "msgId": "m-P1-3",
+      "peer": "P1",
+      "delayMs": 100,
+      "tOffsetMs": 507.0
+    },
+    {
+      "id": "P3-5",
+      "process": "P3",
+      "seq": 5,
+      "kind": "recebimento",
+      "lamport": 6,
+      "vector": [
+        4,
+        4,
+        5
+      ],
+      "wallTime": "2026-12-14T15:17:41.312+00:00",
+      "description": "recebe m-P2-1 de P2",
+      "msgId": "m-P2-1",
+      "peer": "P2",
+      "delayMs": 200,
+      "tOffsetMs": 804.0
+    },
+    {
+      "id": "P3-6",
+      "process": "P3",
+      "seq": 6,
+      "kind": "recebimento",
+      "lamport": 7,
+      "vector": [
+        4,
+        4,
+        6
+      ],
+      "wallTime": "2026-12-14T15:17:42.214+00:00",
+      "description": "recebe m-P1-2 de P1",
+      "msgId": "m-P1-2",
+      "peer": "P1",
+      "delayMs": 1500,
+      "tOffsetMs": 1706.0
+    },
+    {
+      "id": "P3-7",
+      "process": "P3",
+      "seq": 7,
+      "kind": "envio",
+      "lamport": 8,
+      "vector": [
+        4,
+        4,
+        7
+      ],
+      "wallTime": "2026-12-14T15:17:42.413+00:00",
+      "description": "envia m-P3-1 para P1",
+      "msgId": "m-P3-1",
+      "peer": "P1",
+      "delayMs": 300,
+      "tOffsetMs": 1905.0
+    },
+    {
+      "id": "P3-8",
+      "process": "P3",
+      "seq": 8,
+      "kind": "local",
+      "lamport": 9,
+      "vector": [
+        4,
+        4,
+        8
+      ],
+      "wallTime": "2026-12-14T15:17:42.516+00:00",
+      "description": "P3 finaliza",
+      "msgId": null,
+      "peer": null,
+      "delayMs": null,
+      "tOffsetMs": 2008.0
+    }
+  ],
+  "messages": [
+    {
+      "msgId": "m-P1-1",
+      "from": "P1",
+      "to": "P2",
+      "delayMs": 300,
+      "sendEventId": "P1-2",
+      "receiveEventId": "P2-3",
+      "overtaken": false
+    },
+    {
+      "msgId": "m-P1-2",
+      "from": "P1",
+      "to": "P3",
+      "delayMs": 1500,
+      "sendEventId": "P1-3",
+      "receiveEventId": "P3-6",
+      "overtaken": true
+    },
+    {
+      "msgId": "m-P1-3",
+      "from": "P1",
+      "to": "P3",
+      "delayMs": 100,
+      "sendEventId": "P1-4",
+      "receiveEventId": "P3-4",
+      "overtaken": false
+    },
+    {
+      "msgId": "m-P2-1",
+      "from": "P2",
+      "to": "P3",
+      "delayMs": 200,
+      "sendEventId": "P2-4",
+      "receiveEventId": "P3-5",
+      "overtaken": false
+    },
+    {
+      "msgId": "m-P3-1",
+      "from": "P3",
+      "to": "P1",
+      "delayMs": 300,
+      "sendEventId": "P3-7",
+      "receiveEventId": "P1-6",
+      "overtaken": false
+    }
+  ],
+  "pairs": [
+    {
+      "aId": "P1-1",
+      "bId": "P1-2",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P1-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P1-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P1-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P1-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P2-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P2-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P2-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P2-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-1",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P1-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P1-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P1-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P1-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P2-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P2-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P2-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P2-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-2",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P1-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P1-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P1-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P2-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P2-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P2-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P2-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P2-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-3",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P1-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P1-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P2-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P2-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P2-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P2-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P2-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-4",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P1-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P2-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P2-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P2-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P2-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P2-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-6",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-7",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-5",
+      "bId": "P3-8",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P1-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P2-1",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P2-2",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P2-3",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P2-4",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P2-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-1",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-2",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-3",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-4",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-5",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-6",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-7",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-6",
+      "bId": "P3-8",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P2-1",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P2-2",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P2-3",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P2-4",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P2-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-1",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-2",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-3",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-4",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-5",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-6",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-7",
+      "truth": "b->a",
+      "vector": "b->a",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P1-7",
+      "bId": "P3-8",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P2-2",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P2-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P2-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-1",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P2-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P2-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-2",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P2-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-3",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P2-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-4",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-1",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-2",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-3",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)>L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-4",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)=L(b)",
+      "lamportAcertou": null
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-5",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-6",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-7",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P2-5",
+      "bId": "P3-8",
+      "truth": "concorrente",
+      "vector": "concorrente",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": false
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-2",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-1",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-3",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-2",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-3",
+      "bId": "P3-4",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-3",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-3",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-3",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-3",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-4",
+      "bId": "P3-5",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-4",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-4",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-4",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-5",
+      "bId": "P3-6",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-5",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-5",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-6",
+      "bId": "P3-7",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-6",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    },
+    {
+      "aId": "P3-7",
+      "bId": "P3-8",
+      "truth": "a->b",
+      "vector": "a->b",
+      "lamport": "L(a)<L(b)",
+      "lamportAcertou": true
+    }
+  ],
+  "summary": {
+    "processos": 3,
+    "eventos": 20,
+    "mensagens": 5,
+    "mensagensForaDeOrdem": 1,
+    "pares": 190,
+    "paresCausais": 123,
+    "paresConcorrentes": 67,
+    "vetorialDivergencias": 0,
+    "lamportViolacoes": 0,
+    "lamportConcorrentesComOrdemFalsa": 53,
+    "lamportParesOrdenados": 176,
+    "lamportParesOrdenadosRealmenteCausais": 123,
+    "lamportInterprocessosOrdenados": 117,
+    "lamportInterprocessosCausais": 64
+  }
+}

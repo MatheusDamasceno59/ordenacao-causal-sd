@@ -1,0 +1,76 @@
+{
+  "rows": [
+    {
+      "scenarioId": "classico",
+      "label": "Clássico (original)",
+      "pares": 190,
+      "precisaoGeral": {
+        "num": 123,
+        "den": 176,
+        "pct": 69.9
+      },
+      "precisaoInterprocessos": {
+        "num": 64,
+        "den": 117,
+        "pct": 54.7
+      },
+      "vetorialDivergencias": 0,
+      "lamportViolacoes": 0,
+      "mensagensForaDeOrdem": 1
+    },
+    {
+      "scenarioId": "aleatorio-seed42",
+      "label": "Semente 42 (original)",
+      "pares": 1081,
+      "precisaoGeral": {
+        "num": 685,
+        "den": 1040,
+        "pct": 65.9
+      },
+      "precisaoInterprocessos": {
+        "num": 340,
+        "den": 695,
+        "pct": 48.9
+      },
+      "vetorialDivergencias": 0,
+      "lamportViolacoes": 0,
+      "mensagensForaDeOrdem": 0
+    },
+    {
+      "scenarioId": "reexecucao-classico",
+      "label": "Clássico (HTTP local)",
+      "pares": 190,
+      "precisaoGeral": {
+        "num": 123,
+        "den": 176,
+        "pct": 69.9
+      },
+      "precisaoInterprocessos": {
+        "num": 64,
+        "den": 117,
+        "pct": 54.7
+      },
+      "vetorialDivergencias": 0,
+      "lamportViolacoes": 0,
+      "mensagensForaDeOrdem": 1
+    },
+    {
+      "scenarioId": "reexecucao-aleatorio-seed42",
+      "label": "Semente 42 (HTTP local)",
+      "pares": 1081,
+      "precisaoGeral": {
+        "num": 687,
+        "den": 1040,
+        "pct": 66.1
+      },
+      "precisaoInterprocessos": {
+        "num": 342,
+        "den": 695,
+        "pct": 49.2
+      },
+      "vetorialDivergencias": 0,
+      "lamportViolacoes": 0,
+      "mensagensForaDeOrdem": 0
+    }
+  ]
+}
