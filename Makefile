@@ -1,4 +1,4 @@
-.PHONY: help instalar testes lint prepara demo demo-classico experimento simular limpar relatorio
+.PHONY: help instalar testes lint prepara demo demo-classico experimento simular limpar relatorio painel painel-build
 
 help:            ## Mostra os comandos disponíveis
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -35,6 +35,12 @@ experimento:     ## Tabela Lamport x vetorial variando o nº de processos
 simular: prepara ## Mesma demonstração sem Docker (simulador em memória)
 	python -m causal.simulation --scenario cenarios/classico.json --out logs
 	python -m causal.analysis --logs logs --out resultados --strict
+
+painel:          ## Painel web em modo de desenvolvimento (http://localhost:5173)
+	cd frontend && npm ci && npm run dev
+
+painel-build:    ## Lint e build de produção do painel web em frontend/dist
+	cd frontend && npm ci && npm run lint && npm run build
 
 limpar:          ## Remove logs, resultados e containers
 	docker compose down --remove-orphans || true

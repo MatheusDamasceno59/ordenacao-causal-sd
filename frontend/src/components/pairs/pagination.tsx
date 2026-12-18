@@ -16,13 +16,17 @@ function clampPage(n: number, pageCount: number): number {
 }
 
 export function Pagination({ page, pageCount, onPageChange, total }: PaginationProps) {
-  const commit = (raw: string) => {
-    const n = Number(raw)
-    if (Number.isFinite(n) && n > 0) onPageChange(clampPage(n, pageCount))
+  // Valor inválido volta para a página atual; valor fora do intervalo é limitado.
+  // O campo é reescrito sempre, pois o key só muda quando a página muda.
+  const commit = (input: HTMLInputElement) => {
+    const n = Number(input.value)
+    const next = Number.isFinite(n) && n > 0 ? clampPage(n, pageCount) : page
+    input.value = String(next)
+    if (next !== page) onPageChange(next)
   }
-  const onBlur = (e: FocusEvent<HTMLInputElement>) => commit(e.target.value)
+  const onBlur = (e: FocusEvent<HTMLInputElement>) => commit(e.target)
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') commit(e.currentTarget.value)
+    if (e.key === 'Enter') commit(e.currentTarget)
   }
 
   return (

@@ -7,7 +7,7 @@ Prof. Dr. Diego Nunes Molinos
 - Eugenio Henrique Marins — 11911BCC048
 - Anderson de Souza Filho — 12011ECP032
 
-[Relatório técnico em PDF](docs/relatorio.pdf) · [Fonte em Markdown](docs/relatorio.md) · [Cenário clássico](docs/exemplo/classico/relatorio_execucao.md) · [Carga com semente 42](docs/exemplo/aleatorio-seed42/relatorio_execucao.md) · [CI](.github/workflows/ci.yml)
+[Relatório técnico em PDF](docs/relatorio.pdf) · [Fonte em Markdown](docs/relatorio.md) · [Cenário clássico](docs/exemplo/classico/relatorio_execucao.md) · [Carga com semente 42](docs/exemplo/aleatorio-seed42/relatorio_execucao.md) · [Painel web](#painel-web) · [CI](.github/workflows/ci.yml)
 
 O Compose configura três processos independentes (P1, P2 e P3). Cada um mantém dois relógios, gera eventos locais, envia mensagens por HTTP com atrasos simulados e grava eventos em JSONL. Um quarto serviço analisa as relações causais e a concorrência após o término dos três processos. O simulador em memória também permite variar a quantidade de participantes.
 
@@ -67,6 +67,19 @@ python -m causal.simulation --processes P1,P2,P3,P4,P5 --seed 7 --out logs/cinco
 python -m causal.analysis --strict --processes P1,P2,P3,P4,P5 --logs logs/cinco --out resultados/cinco
 ```
 
+## Painel web
+
+A pasta `frontend/` traz um painel em React, Vite e TypeScript para explorar as quatro execuções registradas em `docs/exemplo/` e `docs/reexecucao/`. Ele mostra os indicadores e a comparação Lamport × vetorial, o diagrama espaço-tempo interativo (passe o mouse ou use Tab sobre eventos e setas para ver L e V), os eventos por processo, as mensagens com as ultrapassadas em destaque e todos os pares com filtros e paginação. Os dados ficam em `frontend/src/data/` e entram na compilação, então o painel não depende dos contêineres.
+
+Requer Node.js 20.19 ou mais recente (22.12+ na linha 22), exigência do Vite 8.
+
+```bash
+make painel        # ou: cd frontend && npm ci && npm run dev  ->  http://localhost:5173
+make painel-build  # lint e build de produção em frontend/dist; sirva com: cd frontend && npm run preview
+```
+
+![Painel web: diagrama espaço-tempo do cenário clássico](docs/painel-diagrama.png)
+
 ## Como interpretar os resultados
 
 O grafo de referência usa as arestas entre eventos locais sucessivos e entre cada envio e seu recebimento. A alcançabilidade determina a relação aconteceu-antes (→). A ordem total (≺) usa o escalar e, em caso de empate, o índice do processo. Duas posições nessa ordem podem representar eventos concorrentes.
@@ -108,7 +121,7 @@ Cada processo grava `logs/Pi.jsonl` e, no fechamento, `logs/Pi.count`. Se houver
 
 ## Validação e PDF
 
-A suíte em `tests/` reúne 168 casos. Nas execuções locais com Python 3.11, 3.12 e 3.13, passaram os 168 e a cobertura medida foi de 95% (929 de 980 instruções executáveis no processo de teste). Há testes de propriedades com 40 sementes, falhas de protocolo, logs adulterados e integração com três processos HTTP. A CI está configurada para Python 3.11 e 3.13, seguida dos dois cenários Docker com artefatos separados.
+A suíte em `tests/` reúne 168 casos. Nas execuções locais com Python 3.11, 3.12 e 3.13, passaram os 168 e a cobertura medida foi de 95% (929 de 980 instruções executáveis no processo de teste). Há testes de propriedades com 40 sementes, falhas de protocolo, logs adulterados e integração com três processos HTTP. A CI está configurada para Python 3.11 e 3.13, seguida dos dois cenários Docker com artefatos separados, e também faz o lint e o build do painel web.
 
 Para regenerar o PDF, instale também Pandoc, as bibliotecas de sistema do WeasyPrint (incluindo Pango) e as fontes Noto Sans e DejaVu Sans/Mono. Na raiz, com o ambiente virtual ativo, execute `python -m pip install -r requirements-docs.txt` e `make relatorio`.
 
