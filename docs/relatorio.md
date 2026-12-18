@@ -9,7 +9,7 @@ Prof. Dr. Diego Nunes Molinos
 **Eugenio Henrique Marins** — 11911BCC048  
 **Anderson de Souza Filho** — 12011ECP032
 
-Uberlândia · 17 de dezembro de 2026
+Uberlândia · 18 de dezembro de 2026
 
 [Repositório do projeto no GitHub](https://github.com/MatheusDamasceno59/ordenacao-causal-sd)
 
@@ -17,7 +17,7 @@ Uberlândia · 17 de dezembro de 2026
 
 ### Resumo
 
-O sistema registra eventos de três processos independentes que trocam mensagens HTTP com atrasos simulados. Cada evento recebe um escalar de Lamport e um vetor de três componentes. Para avaliar os relógios, o analisador reconstrói a relação aconteceu-antes usando apenas a ordem local e os pares de envio e recebimento.
+O sistema registra eventos de três processos independentes que trocam mensagens HTTP com atrasos simulados. Cada evento recebe um escalar de Lamport e um vetor de três componentes. Para avaliar os relógios, o analisador reconstrói a relação aconteceu-antes usando apenas a ordem local e os pares de envio e recebimento. Um painel web apresenta essas análises de forma interativa, com o diagrama espaço-tempo e a classificação de cada par.
 
 Nos dois exemplos originais, a classificação vetorial coincidiu com o grafo em 1.271 de 1.271 pares. Nenhum par causal violou a condição de Lamport. Entre eventos de processos distintos com escalares diferentes, inferir causalidade do menor para o maior acertou 54,7% no cenário clássico e 48,9% na carga com semente 42. Uma nova execução HTTP desta carga atingiu 49,2%. A mudança de dois pares mostra por que a semente, sozinha, não fixa a ordem de chegada das mensagens.
 
@@ -88,6 +88,20 @@ O serviço analisador depende do término bem-sucedido dos três processos. Ele 
 | `integrity.py` | Integridade estrutural e recálculo dos timestamps |
 | `analysis.py` | Grafo, fecho transitivo, pares, métricas e arquivos de saída |
 | `experimento.py` | Agregação das execuções com 3, 5 e 8 processos |
+
+### 3.3 Painel de visualização
+
+O diretório `frontend/` contém um painel web feito com React, Vite e TypeScript, com componentes Radix UI e Tailwind CSS. Ele apresenta as quatro execuções registradas no repositório: os dois exemplos originais em Docker e as duas novas execuções HTTP. Os resultados do analisador para essas execuções ficam em arquivos JSON em `frontend/src/data/` e entram na compilação. Por isso, o painel não depende dos contêineres nem de um servidor de aplicação.
+
+| Aba | Conteúdo |
+|---|---|
+| Visão geral | Indicadores da execução escolhida e comparação das precisões nas quatro execuções |
+| Diagrama | Diagrama espaço-tempo interativo. Sobre um evento, mostra tipo, L, V e descrição. Sobre uma seta, mostra o atraso e se a mensagem foi ultrapassada |
+| Eventos | Eventos de cada processo na ordem local, com tipo, L e V |
+| Mensagens | Origem, destino, atraso, timestamps do envio e do recebimento e ultrapassagens |
+| Pares | Todos os pares com a referência, o resultado vetorial, a relação entre escalares e o acerto da heurística, com filtros e paginação |
+
+O filtro **Heurística errou** lista os pares em que orientar do menor para o maior escalar contradiz o grafo, o que torna visível a diferença entre os dois relógios. Na verificação feita para este relatório, os eventos, as mensagens, os 2.542 pares e os indicadores das quatro execuções no painel coincidiram com a saída do analisador para os mesmos logs. A interface também foi conferida em navegador nas cinco abas, nos quatro cenários, nos temas claro e escuro e em tela de celular.
 
 ## 4. Implementação e coordenação
 
@@ -170,6 +184,8 @@ make lint
 make experimento
 ```
 
+O painel web requer Node.js 20.19 ou mais recente e abre com `make painel`, em `http://localhost:5173`.
+
 Para reanalisar os dados originais sem depender de uma nova ordem de chegada, execute o comando abaixo. Substitua `classico` por `aleatorio-seed42` para a segunda carga.
 
 ```bash
@@ -187,7 +203,7 @@ A suíte passou nos 168 casos em Python 3.11.18, 3.12.16 e 3.13.5. A cobertura d
 | Integridade | Lacunas, duplicatas, órfãos, ciclos, contagens, processos ausentes e timestamps inconsistentes |
 | Integração | Três processos HTTP em cenário clássico, carga aleatória e ambiente com proxy inacessível |
 
-A CI prevê testes em Python 3.11 e 3.13 e dois artefatos Docker separados. Nesta validação local, as configurações do Compose passaram na verificação sintática. O serviço Docker estava inacessível. As novas execuções distribuídas utilizaram três processos do sistema operacional em rede local.
+A CI executa os testes em Python 3.11 e 3.13, os dois cenários Docker e a compilação do painel web. Nesta validação local, as configurações do Compose passaram na verificação sintática. O serviço Docker estava inacessível. As novas execuções distribuídas utilizaram três processos do sistema operacional em rede local.
 
 ## 7. Resultados do cenário clássico
 
@@ -231,6 +247,12 @@ Os 7 eventos de P1, 5 de P2 e 8 de P3 produzem 21 + 10 + 28 = 59 pares locais. T
 **Cadeia causal.** P2-1 → P2-4 → P3-5 → P3-7 → P1-6. O vetor [6,4,7] em P1-6 registra quatro eventos de P2 conhecidos indiretamente por meio de P3.
 
 **Concorrência.** P1-5 tem L = 5 e V = [5,0,0]. P3-8 tem L = 9 e V = [4,4,8]. O primeiro vetor é maior na primeira posição e menor na terceira. Logo, P1-5 ‖ P3-8, embora 5 < 9. Já P1-1, P2-1 e P3-1 são eventos distintos com L = 1, o que basta para excluir precedência causal entre eles.
+
+**No painel.** A aba Diagrama mostra o mesmo cenário de forma interativa (Seção 3.3). Ao selecionar P3-6, os eventos e mensagens sem ligação direta com ele ficam esmaecidos, e a caixa de detalhes exibe L = 7 e V = [4,4,6].
+
+![Figura 3. Painel web com o diagrama espaço-tempo do cenário clássico.](painel-diagrama.png)
+
+**Figura 3.** Painel web com o evento P3-6 selecionado. A seta tracejada vermelha é a mensagem ultrapassada `m-P1-2`.
 
 ### Ordem total por escalar e processo
 
@@ -281,6 +303,7 @@ No Dynamo, DeCandia et al. (2007) descrevem o uso de relógios vetoriais para ac
 - **Entrega.** O sistema classifica eventos depois da execução e aceita mensagens na ordem de chegada. Uma extensão seria reter mensagens até satisfazer dependências causais, como nos protocolos de comunicação em grupo estudados por Birman, Schiper e Stephenson (1991).
 - **Falhas.** Os atrasos são simulados por mensagem. Não há recuperação durável do estado, autenticação de remetente ou simulação sistemática de partições. O bloqueio local protege as transições em memória, sem garantia de transação com o disco em caso de falha de escrita.
 - **Escala.** A composição dos processos permanece fixa. Para E eventos e A arestas, as buscas custam O(E × (E + A)). O armazenamento de pares pode ocupar O(E²) e as comparações vetoriais custam O(nE²).
+- **Painel.** O painel exibe as quatro execuções versionadas. Para incluir uma nova execução, é preciso exportar seus resultados para o formato JSON do painel e compilar novamente.
 - **Generalização.** A proporção de concorrência aumentou nos três tamanhos estudados. A tendência depende da carga, do padrão de comunicação e dos atrasos. Os resultados de escala vieram do simulador.
 
 ### 10.3 Conclusão
